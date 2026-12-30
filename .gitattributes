@@ -1,0 +1,6 @@
+# Los ficheros, tal cual (los de Windows, con sus finales de linea) / Files as they are
+* -text
+*.ASM linguist-language=Assembly
+*.asm linguist-language=Assembly
+*.inc linguist-language=Assembly
+*.s linguist-language=Assembly

@@ -1,0 +1,5 @@
+# Lo que sale al compilar / What compiling creates
+*.ARP
+*.LST
+*.lst
+tmp-*/
