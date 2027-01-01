@@ -1,11 +1,11 @@
 ; ARdesk - Copyright (c) 2026 Angel Rodriguez Prada <angel@msxclub.es>
 ; MIT License: see the file LICENSE-PROG.
 ;
-; PROGRAMA.ASM - La plantilla de un programa para ARdesk: el ejemplo del
-; manual de programación («Ejemplo completo»). Una ventana con un menú, un
-; botón y una línea de estado, que cuenta los clics; vale para ARdesk y
-; ARdesk HD. Para hacer el tuyo: copia esta carpeta, cambia el nombre y
-; el icono de abajo, y escribe tu programa desde «empieza:».
+; PROGRAMA.ASM - La plantilla de un programa para ARdesk: el primer programa
+; del manual «Programación: empezar». Una ventana con un menú, un botón y
+; una línea de estado, que cuenta los clics; vale para ARdesk y ARdesk HD.
+; Para hacer uno propio: copie esta carpeta, cambie el nombre y el icono de
+; abajo, y escriba el programa desde «empieza:».
 ; Se ensambla con ENSAMBLA.BAT (o ensambla.sh): sale PROGRAMA.ARP.
 
     INCLUDE "defs.asm"          ; (BDOS, _STROUT, _TERM)
@@ -106,6 +106,10 @@ bucle:
     JR Z,acaba
     JR bucle
 .clic:
+    SIS V_EN                    ; ¿en la ventana? (HL = 0: fuera)
+    LD A,H
+    OR L
+    JR Z,bucle
     LD A,(cifra)                ; de 0 a 9
     INC A
     CP '9'+1
@@ -153,9 +157,9 @@ txt_sin:    DB "Hace falta ARdesk 2.0",13,10,"$"
 ; La ventana: la y y el alto, DB en la clásica y DW en la HD
 ventana_clasica:
     DW 96                       ; x (de 4 en 4)
-    DB 40                       ; y
+    DB 36                       ; y
     DW 320                      ; ancho
-    DB 120                      ; alto
+    DB 140                      ; alto
     DW txt_titulo
     DB GP_PIEZAS
     DW botones
@@ -164,9 +168,9 @@ ventana_clasica:
     DS 13                       ; (las barras, a 0, y su número)
 ventana_hd:
     DW 160                      ; x (de 8 en 8)
-    DW 120
+    DW 170
     DW 320
-    DW 160
+    DW 140
     DW txt_titulo
     DB GP_PIEZAS
     DW botones
@@ -176,7 +180,7 @@ ventana:    DS 30               ; la copia (27 en la clásica, 30 en la HD)
 
 menus:
     DB 1                        ; un menú
-    DW txt_archivo, 8, opciones ; su título, su x y sus opciones
+    DW txt_archivo, 16, opciones ; su título, su x y sus opciones
 opciones:                       ; texto, atajo, acción, condición
     DW txt_saludar, 0, ac_saluda, 0
     DW 1, 0, 0, 0               ; una raya
@@ -208,5 +212,5 @@ txt_salir:   DB "Salir",0
 txt_esc:     DB "ESC",0
 txt_vale:    DB "Aceptar",0
 txt_hola:    DB "Hola desde un programa de ARdesk.",0
-txt_estado:  DB "Haz clic en la ventana",0
+txt_estado:  DB "Haga clic en la ventana",0
 medidas:     DS MD_TAM

@@ -1,12 +1,12 @@
-# Programación
+# Programación en ensamblador
 
 [ARdesk SDK](../README.es.md) · [English](assembly.md)
 
-Servicios del sistema, normas y ejemplo para escribir programas para ARdesk en ensamblador.
+Todos los servicios del sistema, los registros y la memoria, para hacer programas para ARdesk en ensamblador.
 
 ## Capítulos
 
-1. [Programación de ARdesk](#intro)
+1. [Programar ARdesk en ensamblador](#intro)
 2. [Las llamadas al sistema](#llamadas)
 3. [El fichero .ARP](#arp)
 4. [La memoria](#memoria)
@@ -31,110 +31,32 @@ Servicios del sistema, normas y ejemplo para escribir programas para ARdesk en e
 23. [La clásica y la HD](#familias)
 24. [Las librerías](#librerias)
 25. [Normas](#normas)
-26. [Ejemplo completo](#ejemplo)
 
 <a id="intro"></a>
 
-## Programación de ARdesk
+## Programar ARdesk en ensamblador
 
-Este manual describe cómo se escribe un programa para ARdesk 2.0: los servicios del sistema, sus parámetros, las estructuras de datos y las normas que debe cumplir el programa. Está dirigido a programadores que conocen el ensamblador del Z80 y el MSX-DOS 2.
+Este manual describe los servicios del sistema, sus parámetros y las estructuras de datos. Está dirigido a programadores que conocen el ensamblador del Z80 y el MSX-DOS 2.
 
-<a id="que-es"></a>
+Lea antes [Programación: empezar](start.es.md): qué es un programa de ARdesk, qué se necesita, el primer programa, las normas y la licencia.
 
-### Qué es un programa de ARdesk
-
-ARdesk es un sistema de ventanas dirigido por eventos. Un programa de ARdesk:
-
-1. comprueba que el sistema está cargado;
-2. abre la pantalla (`SIS P_ABRE`) y una ventana (`SIS V_ABRE`);
-3. pide los eventos en un bucle (`SIS EV_SIGUIENTE`): una tecla, un clic, una opción de un menú, una petición de volver a dibujar;
-4. termina con `SIS SALIR`, que no vuelve.
-
-El sistema se encarga del ratón, los menús, los marcos de las ventanas, las barras de desplazamiento, los avisos y el selector de ficheros. El programa dibuja únicamente el interior de su ventana y debe ser capaz de repetir ese dibujo cada vez que el sistema se lo pida.
-
-<a id="familias-intro"></a>
-
-### Las dos familias
-
-ARdesk 2.0 tiene dos familias:
-
-| Familia | Pantalla | Colores |
-|---|---|---|
-| **Clásica** | MSX2, 512 x 212 puntos | 4 (16 con V9968 o V9990) |
-| **HD** | V9990, 640 x 480 puntos | 16 |
-
-Cada programa se escribe para una de las dos. Casi todos los servicios son iguales en ambas; las diferencias se describen en [La clásica y la HD](#familias). Con las precauciones de ese capítulo, un mismo binario puede funcionar en las dos, como el ejemplo de [Ejemplo completo](#ejemplo).
+En este manual, la **clásica** es ARdesk y la **HD** es ARdesk HD. Casi todos los servicios son iguales en las dos; las diferencias se describen en [La clásica y la HD](#familias).
 
 <a id="necesita"></a>
 
-### Qué se necesita
+### Los ficheros que se incluyen
 
-- Un ensamblador del Z80 que admita macros. Los ejemplos de este manual siguen la sintaxis de sjasmplus.
-- El fichero de definiciones del sistema, `SIS.INC`, y los que este incluye (`VID.INC` y `COLORES.INC`). Contienen las macros `SIS` y `CTL` y los nombres de los servicios, eventos, errores y constantes del sistema. Los nombres de los campos de las ventanas y de los controles están en otros ficheros para programar (ver [Las librerías](#librerias)). En caso de duda, los valores de `SIS.INC` prevalecen sobre los de este manual.
-- Una forma de generar la cabecera del fichero .ARP, descrita byte a byte en [El fichero .ARP](#arp). `ARP.INC`, del paquete de programación, la genera al ensamblar (ver [Empezar con la plantilla](#plantilla)).
+- `SIS.INC` contiene las macros `SIS` y `CTL` y los nombres de los servicios, eventos, errores y constantes del sistema. Incluye `VID.INC` y `COLORES.INC`. En caso de duda, sus valores prevalecen sobre los de este manual.
+- `ARP.INC` genera la cabecera del fichero .ARP (ver [El fichero .ARP](#arp)).
+- Los nombres de los campos de las ventanas y de los controles están en otros ficheros (ver [Las librerías](#librerias)).
 
-El programa se ensambla con origen en `0100h`, como un .COM del DOS, y se le antepone la cabecera de 256 bytes del .ARP.
-
-<a id="plantilla"></a>
-
-### Empezar con la plantilla
-
-El paquete de programación, `ARDESK-PROG.ZIP`, contiene todo lo necesario para empezar:
-
-| Carpeta | Contenido |
-|---|---|
-| `MANUAL` | Este manual y el de la librería de C, en español y en inglés |
-| `INCLUDE` | Los ficheros para programar (ver [Las librerías](#librerias)) y `ARP.INC`, que genera la cabecera del .ARP |
-| `PLANTILLA` | `PROGRAMA.ASM`, el ejemplo completo de [Ejemplo completo](#ejemplo), y los guiones para ensamblarlo: `ENSAMBLA.BAT` (Windows) y `ensambla.sh` (Linux y Mac) |
-| `TEMPLATE` | La misma plantilla, en inglés: `PROGRAM.ASM`, `ASSEMBLE.BAT` y `assemble.sh` |
-| `C` | La librería para programar en C, con el compilador SDCC. Tiene su propio manual, `librec-es.html`, en `MANUAL` |
-
-Para hacer un programa nuevo:
-
-1. Instale el ensamblador sjasmplus y añada su carpeta al PATH del sistema.
-2. Copie la carpeta `PLANTILLA` con otro nombre (por ejemplo, `MIPROG`), en la misma carpeta que `INCLUDE`.
-3. En `PROGRAMA.ASM`, cambie el nombre del programa en la línea `ARP_CABECERA "Ejemplo", F_SIS+F_HD` (12 letras como máximo) y, si lo desea, el icono.
-4. Ensamble con `ENSAMBLA.BAT` o `ensambla.sh`. Se obtiene `PROGRAMA.ARP`, que puede renombrarse (8 letras como máximo).
-5. Copie el .ARP a la carpeta de un grupo de ARdesk: `APLICAC`, `UTILIDAD`, `INTERNET` o `JUEGOS`. El programa aparece en ese grupo, con su icono.
-
-A continuación, el programa se escribe a partir de la etiqueta `empieza:`.
-
-**El icono** se dibuja en el propio fuente, justo después de `ARP_CABECERA`: 20 filas de 32 caracteres entre comillas, dentro de `LUA ALLPASS`, `icono {` ... `}` y `ENDLUA`. Cada carácter es un punto:
-
-| Carácter | Color |
-|---|---|
-| `.` | Transparente (gris claro) |
-| `#` | Negro |
-| `o` | Blanco |
-| `+` | Gris oscuro |
-
-```
-    ARP_CABECERA "Mi programa", F_SIS+F_HD
-    LUA ALLPASS
-    icono {
-    "................................",
-    ...                              ; (20 filas en total)
-    }
-    ENDLUA
-    ORG 0100h
-```
-
-<a id="licencia-prog"></a>
-
-### Licencia
-
-`SIS.INC`, `MARCO.ASM` y los demás ficheros para programar, la guía y los ejemplos se distribuyen con la **licencia MIT**, cuyo texto va con ellos. Pueden utilizarse libremente para escribir programas para ARdesk, gratuitos o de pago. Los programas que cada autor escriba son de su propiedad.
-
-ARdesk, en cambio, es freeware y no puede modificarse (ver LICENCIA.TXT, en la carpeta ARDESK).
+Los ejemplos siguen la sintaxis de sjasmplus. El programa se ensambla con origen en `0100h`, como un .COM del DOS.
 
 <a id="lanzar"></a>
 
-### Cómo se lanza
+### El argumento
 
-- Desde el escritorio: con un doble clic en su icono, dentro de la carpeta de su grupo.
-- Desde el DOS: con `ARRUN PROGRAMA`.
-
-Si se lanza con un argumento, por ejemplo la ruta de un documento, llega en `0080h`, como en el DOS, tal cual: sin pasar a mayúsculas.
+Si el programa se lanza con un argumento, por ejemplo la ruta de un documento, llega en `0080h`, como en el DOS, tal cual: sin pasar a mayúsculas.
 
 Un programa del DOS que no es de ARdesk (un `.COM` abierto desde DESK o lanzado con `AL_EJECUTA`, ver [Lanzar otro programa](#otro-programa)) lo recibe todo como desde el DOS (DOS2-PIS, apartados 2.3 y 3.5): la línea de `0080h` en mayúsculas, la variable `PARAMETERS` tal cual, `PROGRAM`, `LOAD_FLAG` (0037h) distinto de 0 y las FCB de 005Ch y 006Ch sin nombre, porque la ruta lleva carpetas.
 
@@ -197,7 +119,7 @@ Antes de la primera llamada, el programa comprueba que el sistema está cargado:
 
 La versión de los controles la devuelve `CTL VERSION` (0) en `A`: la descrita en este manual es la **3**.
 
-Si alguna condición falla, el programa lo indica en el DOS y termina. El ejemplo de [Ejemplo completo](#ejemplo) muestra esta comprobación.
+Si alguna condición falla, el programa lo indica en el DOS y termina. El primer programa muestra esta comprobación (ver [El programa en ensamblador](start.es.md#listado-asm)).
 
 Otros datos del sistema que puede leer el programa:
 
@@ -214,7 +136,7 @@ Los números de los servicios no cambian nunca: los nuevos se añaden al final. 
 
 Un programa de ARdesk es un fichero .ARP: una cabecera de 256 bytes y, a continuación, el programa, que se carga en `0100h`.
 
-> **Nota:** Con `ARP.INC` no es necesario escribir la cabecera a mano: `ARP_CABECERA` pone las letras `ARDP`, la versión 1, los indicadores, el orden 128 y el nombre en el lugar del español, e `icono { }` pone el icono (ver [Empezar con la plantilla](#plantilla)). F_MODO, F_SIS y F_HD están definidos en `ARP.INC`.
+> **Nota:** Con `ARP.INC` no es necesario escribir la cabecera a mano: `ARP_CABECERA` pone las letras `ARDP`, la versión 1, los indicadores, el orden 128 y el nombre en el lugar del español, e `icono { }` pone el icono (ver [El icono](start.es.md#icono)). F_MODO, F_RED, F_SIS, F_HD, F_NO_V9990 y F_MINI están definidos en `ARP.INC`. El byte 11 queda a 0; para darle otro valor, hay que escribir la cabecera a mano.
 
 <a id="cabecera"></a>
 
@@ -230,7 +152,8 @@ Un programa de ARdesk es un fichero .ARP: una cabecera de 256 bytes y, a continu
 | 8 | Orden dentro de su grupo, de menor a mayor (128, sin orden) |
 | 9 | (HD) Su icono en ICONOS.HD más 1; 0, el icono genérico de programa |
 | 10 | 0 |
-| 11-31 | 0 |
+| 11 | (Clásica) KB de la VRAM libre de la V9990 o del V9968 que usa el programa por su cuenta; 255, toda. 0 si solo la usa a través del sistema |
+| 12-31 | 0 |
 | 32-95 | Su nombre en español, inglés, gallego y euskera: 16 bytes cada uno, hasta 12 letras y un 0 |
 | 96-255 | Su icono: 32 x 20 puntos, 2 bits por punto |
 
@@ -247,6 +170,8 @@ Un programa de ARdesk es un fichero .ARP: una cabecera de 256 bytes y, a continu
 | 2 | F_RED | Necesita la red |
 | 4 | F_SIS | Usa el sistema. Debe ponerse siempre |
 | 8 | F_HD | Es para la HD. DESK HD solo lanza los programas que lo llevan |
+| 64 | F_NO_V9990 | (Clásica) No funciona en la pantalla de una V9990: con ella, ARdesk no lo muestra en su grupo. Solo para un programa que escribe por su cuenta en la memoria de vídeo del V9938 |
+| 128 | F_MINI | (Clásica) Con F_MODO, el programa se puede minimizar y debe atender SE_VUELVE (ver [Minimizar](#minimizar)) |
 
 Los valores se suman.
 
@@ -254,17 +179,20 @@ Los valores se suman.
 
 ### Ligero o con F_MODO
 
-Sin F_MODO, el programa es **ligero**: una ventana más sobre el escritorio. Se abre antes y, si el usuario pulsa fuera de él, se vuelve a DESK sin cerrarlo.
+Sin F_MODO, el programa es **ligero**: una ventana más sobre el escritorio. Con F_MODO, ocupa la pantalla entera (ver [De ventana o de pantalla entera](start.es.md#ventana-pantalla)).
 
-Con F_MODO, el programa ocupa la pantalla. En la clásica, debe dibujar también el escritorio (`SIS V_ESCRITORIO`) o abrir una ventana que ocupe toda la pantalla; si no, se ve lo que hubiera antes.
+En la clásica, un programa con F_MODO debe dibujar también el escritorio (`SIS V_ESCRITORIO`) o abrir una ventana que ocupe toda la pantalla; si no, se ve lo que hubiera antes. Solo con F_MODO puede guardar un dibujo del tamaño de la ventana (ver [Los trozos de VRAM](#trozos)).
 
-Se recomienda hacer los programas ligeros, salvo que necesiten la pantalla entera o, en la clásica, un dibujo guardado del tamaño de la ventana (ver [Los trozos de VRAM](#trozos)).
+<a id="minimizar"></a>
 
-<a id="instalar"></a>
+### Minimizar
 
-### Dónde se instala
+En la clásica, desde ARdesk 2.1, puede haber varios programas abiertos, y solo funciona el activo (ver [Minimizar](start.es.md#minimizar)). Los demás quedan parados en `EV_SIGUIENTE` o en `EV_MIRA`, con su memoria intacta, hasta que se vuelve a ellos.
 
-El programa se copia en la carpeta de su grupo, dentro de la carpeta de ARdesk: `APLICAC`, `INTERNET`, `JUEGOS` o `UTILIDAD`. Cada grupo admite 16 programas.
+- **Un programa con F_MODO** solo se puede minimizar si lleva el indicador F_MINI. Al volver recibe SE_VUELVE: debe pedir de nuevo sus trozos de VRAM y escribir en ellos, poner su barra de menús y llamar a `SIS V_REDIBUJA` con HL = 0. Con `MARCO.ASM`, se define `APP_MINI` antes de incluirlo y se escribe esa rutina con el nombre `APP_VUELVE`.
+- Un programa de red puede encontrar cerrada la conexión al volver.
+
+> **Nota:** No pida eventos con una operación de escritura a medias (ver [Normas de un programa](start.es.md#lista-normas)).
 
 <a id="memoria"></a>
 
@@ -295,7 +223,7 @@ El programa se copia en la carpeta de su grupo, dentro de la carpeta de ARdesk: 
 
 ### Memoria adicional
 
-El programa puede pedir segmentos de 16 KB (`SIS MEM_PIDE`), que se ven en la página 2 (`SIS MEM_VER`). ARdesk 2.0 requiere 512 KB como mínimo; los segmentos libres los indica `SIS MEM_LIBRES`. Los segmentos se devuelven solos al terminar el programa. Los servicios se describen en [Memoria, portapapeles y deshacer](#datos).
+El programa puede pedir segmentos de 16 KB (`SIS MEM_PIDE`), que se ven en la página 2 (`SIS MEM_VER`). ARdesk requiere 512 KB como mínimo; los segmentos libres los indica `SIS MEM_LIBRES`. Los segmentos se devuelven solos al terminar el programa. Los servicios se describen en [Memoria, portapapeles y deshacer](#datos).
 
 > **Nota:** El DOS no lee ni escribe en un segmento puesto en la página 2. Los datos pasan por un búfer de las páginas 0 o 1; `SIS MEM_COPIA` copia entre segmentos sin cambiar lo que se ve.
 
@@ -356,6 +284,7 @@ Los dos devuelven el evento en `A` y cambian BC, DE y HL.
 | 10 | SE_DIBUJA | HL = la ventana (0, el escritorio) | Dibujar el interior, que está en blanco |
 | 11 | SE_MENU_NADA |  | Un menú cerrado sin elegir |
 | 12 | SE_ESTADO | C; HL = x; y en E (clásica) o DE (HD) | Solo si el programa pinta su línea de estado (ver [Las ventanas](#ventanas)) |
+| 13 | SE_VUELVE |  | (Clásica) El programa vuelve a la pantalla después de estar minimizado. Solo con F_MINI (ver [Minimizar](#minimizar)) |
 
 <a id="tratar"></a>
 
@@ -363,7 +292,7 @@ Los dos devuelven el evento en `A` y cambian BC, DE y HL.
 
 - Con SE_DIBUJA se dibuja **todo** el interior: el sistema recorta a la zona necesaria hasta el siguiente evento.
 - Con SE_TAMANO, en la HD, si la ventana solo se ha movido, el sistema copia su contenido y no avisa: antes de usar sus coordenadas, se consultan con `V_DENTRO_EN`.
-- Para pasar un clic a coordenadas del interior, se le resta la esquina que da `SIS V_DENTRO_EN`. A los controles del sistema se les pasa el clic tal como llega.
+- Para pasar un clic a coordenadas del interior, se le resta la esquina que da `SIS V_DENTRO_EN`. En la clásica, la x de esa esquina se redondea antes hacia la derecha a un múltiplo de 4, `(x + 3) AND 0FFFCh`, que es desde donde dibujan `CTL DIBUJA` y los controles: con la ventana en x = 104, el servicio da 105 y se dibuja desde 108. En la HD no se redondea. A los controles del sistema se les pasa el clic tal como llega.
 - Con una ventana abierta, los clics fuera del interior son del sistema y llegan como SE_CERRAR, SE_BOTON o SE_BARRA.
 - SE_ESTADO: con C = 1, un clic en la línea de estado (HL = x; y en E en la clásica o DE en la HD); con C = 0, hay que pintarla de nuevo entera.
 
@@ -487,6 +416,7 @@ El programa indica, en las unidades que prefiera (filas, por ejemplo), el total,
 - `V_QUITA` y `V_MEDIDAS` reservan el valor A5h en `A` para el sistema: el programa debe llamarlos con otro valor.
 - `V_ESTADO` solo pinta desde la primera letra que cambia.
 - Para que un programa valga en las dos familias, se recomienda `V_DENTRO_EN`, que da las medidas siempre en 16 bits.
+- En la clásica, la x que dan `V_DENTRO`, `V_DENTRO_EN` y `V_MEDIDAS` se redondea hacia la derecha a un múltiplo de 4 para obtener el origen del dibujo (ver [Tratamiento de los eventos](#tratar)).
 
 <a id="menus"></a>
 
@@ -510,7 +440,7 @@ lista:    DB 2                          ; cuántas
           DB 3, 1
 ```
 
-Cada opción ocupa cuatro palabras: texto, atajo, acción y condición.
+Cada opción ocupa cuatro palabras: texto, atajo, acción y condición. Un menú tiene 14 opciones como máximo.
 
 - **Texto**: 0 indica el final; 1, una raya separadora.
 - **Atajo**: solo es el texto que aparece a la derecha (0, ninguno). La tecla la atiende el programa.
@@ -570,6 +500,7 @@ Cortar y Copiar aparecen en gris si no hay nada seleccionado; Pegar, si el porta
 
 ### D_AVISO
 
+- El texto tiene 160 letras como máximo. Los botones son 3 como máximo, de 20 letras cada uno.
 - Con DE apuntando a un 0 (sin botones), el aviso no espera: queda en pantalla hasta `SIS D_QUITA`. Sirve para mensajes como «Copiando...».
 
 <a id="d-texto"></a>
@@ -652,7 +583,7 @@ Con C = 0, el programa comprueba antes si el fichero existe (por ejemplo, con `F
 | 1 DO_RECT | DB color / DW x, y, ancho, alto: rectángulo relleno |
 | 2 DO_MARCO | DB color / DW x, y, ancho, alto: solo el borde, de un punto |
 | 3 DO_RAYA | DB color / DW x1, y1, x2, y2: una raya en cualquier dirección. En la HD, el color más 80h la dibuja doble, en y e y + 1 |
-| 4 DO_TEXTO | DB tinta, fondo, estilo / DW x, y / el texto y un 0 (120 letras; 10, otra línea). En la clásica, la x múltiplo de 4 |
+| 4 DO_TEXTO | DB tinta, fondo, estilo / DW x, y / el texto y un 0 (120 letras; 10, otra línea) |
 | 5 DO_MUEVE | DW x, y, ancho, alto, x e y de destino: copia una zona del interior |
 | 8 DO_IMAGEN | DB trozo / DW sx, sy, x, y, ancho, alto: de un trozo a la ventana |
 | 10 DO_ELIPSE | DB color (más 80h, rellena) / DW x, y del centro, radio horizontal, radio vertical (de 0 a 1023) |
@@ -662,7 +593,9 @@ Con C = 0, el programa comprueba antes si el fichero existe (por ejemplo, con `F
 Solo en la HD existen además 6 DO_ICONO, 7 DO_LETRAS y 9 DO_CAJAS (ver [La clásica y la HD](#familias)).
 
 - Una orden que no existe corta la lista en ese punto y devuelve carry con E_SERVICIO; lo anterior ya está pintado.
-- El estilo de DO_TEXTO: 1 (DT_NEGRITA), negrita. En la HD, 2 (DT_FIJA) coloca cada letra en una casilla de 8 puntos, sin fondo, y pinta solo la primera línea; la clásica lo ignora.
+- **La x de DO_TEXTO** puede ser cualquiera. En ARdesk 2.0 va de 4 en 4.
+- **Con otra ventana encima**, `CTL DIBUJA` solo dibuja en la ventana del programa durante SE_DIBUJA. En otro momento, lo dibujado saldría en la de arriba: pida que se dibuje con `SIS V_REDIBUJA`.
+- El estilo de DO_TEXTO: 1 (DT_NEGRITA), negrita. En la clásica, sola no cambia nada: la letra de las ventanas ya es gruesa. 2 (DT_FIJA) coloca cada letra en una casilla de 8 puntos, para los textos en columnas; en la HD, además, pinta sin fondo y solo la primera línea.
 - **Un punto**: DO_RECT de 1 x 1. Para muchos puntos, se escriben en un trozo línea a línea con VR_ESCRIBE (ver [Los trozos de VRAM](#trozos)).
 - **Un círculo en la clásica**: los puntos son el doble de altos que de anchos; para verlo redondo, el radio horizontal debe ser el doble del vertical. Con radio 0 se obtiene un punto o una raya.
 - **DO_FIGURA**: solo el color 0 (gris claro) es transparente.
@@ -802,7 +735,7 @@ Un **trozo** es un dibujo guardado en la memoria de vídeo, fuera de la pantalla
 
 ### Capacidad
 
-**Clásica**: 8 trozos y, entre todos, 80 líneas, en múltiplos de 16, de hasta 512 puntos de ancho. Un programa con **F_MODO** (o lanzado desde el DOS) dispone de 208 líneas más, que pueden ir en un solo trozo: una ventana completa. A un programa ligero se le devuelve E_MEMORIA. Dos trozos situados uno al lado del otro gastan las líneas de los dos.
+**Clásica**: 8 trozos y, entre todos, 80 líneas, en múltiplos de 16, de hasta 512 puntos de ancho. Un programa con **F_MODO** (o lanzado desde el DOS) dispone de 208 líneas más, que pueden ir en un solo trozo: una ventana completa. A un programa ligero se le devuelve E_MEMORIA. Dos trozos situados uno al lado del otro gastan las líneas de los dos. Las 80 líneas y los 8 trozos se reparten entre todos los programas abiertos, también los minimizados: `VR_PIDE` puede fallar aunque el trozo sea pequeño.
 
 **HD**: 8 trozos, en dos zonas de 1024 x 362 y de 384 x 352, compartidas con las imágenes de las ventanas abiertas (la del programa y las carpetas de DESK). Un trozo mide como máximo 1022 x 362: **un trozo de la ventana completa (640 x 462) no cabe** y hay que repartirlo en varios. Con una carpeta abierta en DESK quedan unos 616 x 362 antes de abrir la ventana del programa. Los trozos grandes se piden antes de abrir la ventana, comprobando el carry.
 
@@ -937,7 +870,7 @@ Estructura de 30 bytes:
 | 21 | 7 bytes a 0 (del sistema) |
 | 28 | DW la rutina de lo propio de cada fila (0, ninguna) |
 
-- **Las columnas** (9 como máximo; la x de la lista, múltiplo de 4): por cada una, DW x (desde la lista, múltiplo de 4), DW ancho, DB 1 si se alinea a la derecha, DW título; al final, `DW 0FFFFh`.
+- **Las columnas** (8 como máximo; la x de la lista, múltiplo de 4): por cada una, DW x (desde la lista, múltiplo de 4), DW ancho, DB 1 si se alinea a la derecha, DW título; al final, `DW 0FFFFh`.
 - **La rutina de los textos**: recibe HL = la fila, A = la columna; devuelve HL = el texto (0, nada).
 - **La rutina de las casillas**: recibe HL = la fila, C = 0 (¿está marcada?) o 1 (cámbiala); devuelve A = 0 o 1.
 
@@ -1270,7 +1203,7 @@ La orden completa va en 0081h-00FEh: 126 letras como máximo, que debe comprobar
 
 ### Servicios reservados
 
-Los servicios 53, 61, 62, 65, 68, 72 a 77 y 89 a 92 son del sistema y de DESK: un programa no los usa.
+Los servicios 53, 55, 61, 62, 65, 68, 72 a 77, 89 a 92 y 96 son del sistema y de los programas de ARdesk: un programa no los usa.
 
 <a id="familias"></a>
 
@@ -1289,7 +1222,7 @@ Los servicios 53, 61, 62, 65, 68, 72 a 77 y 89 a 92 son del sistema y de DESK: u
 | x de una ventana | Múltiplo de 4 | Múltiplo de 8 |
 | Memoria del programa en la página 3, desde | C400h | C200h |
 | Puntos de un trozo | 2 por byte (con el V9938, 4 colores) | 2 por byte |
-| Letra | 8 x 8 puntos | 15 de alto, cada letra con su ancho: se mide con T_ANCHO |
+| Letra | 8 de alto, cada letra con su ancho, de 3 a 8 puntos (en ARdesk 2.0, todas 8): se mide con T_ANCHO | 15 de alto, cada letra con su ancho: se mide con T_ANCHO |
 | Letra de 80 columnas (DO_FIJA) | 6 x 8 | 8 x 16 |
 | y en V_DENTRO, V_MEDIDAS, V_EN, V_ESTADO_ZONA, EV_RATON | En un byte (E) | En DE; V_DENTRO y V_MEDIDAS no la dan |
 | Tamaño mínimo de una ventana | 96 x 48 | 96 x 64 |
@@ -1312,7 +1245,7 @@ Los servicios P_RECT, T_TEXTO, P_MARCO, P_INVIERTE, P_COPIA, P_FONDO y P_FORMAS 
 
 | Servicio | Descripción |
 |---|---|
-| DO_ICONO (orden 6) | DB el dibujo, DB el estado (bit 0, elegido) / DW x, y: un icono de los del sistema. El dibujo: 0 programa, 1 carpeta, 2 texto, 3 disco duro, 4 papelera, 5 disquete, 6 disco en RAM, 7 .BAT, 8 imagen, 9 documento .ARD, 10 otro documento, 11 .ROM, 12 .BAS, 13 .DSK, 15 impresora, 16 hoja de cálculo; los demás, reservados |
+| DO_ICONO (orden 6) | DB el dibujo, DB el estado (bit 0, elegido) / DW x, y: un icono de los del sistema. El dibujo: 0 programa, 1 carpeta, 2 texto, 3 disco duro, 4 papelera, 5 disquete, 6 disco en RAM, 7 .BAT, 8 imagen, 9 documento .ARD, 10 otro documento, 11 .ROM, 12 .BAS, 13 .DSK, 14 AREDIT, 15 impresora, 16 hoja de cálculo, 17 ARcalc, 18 Aplicaciones, 19 Red, 20 Juegos, 21 ARpaint, 22 ARterm, 23 Buscaminas, 24 Comecocos, 25 Invasores, 26 ARirc, 27 ARmail, 28 Flota, 29 ARweb, 30 Utilidades |
 | DO_LETRAS (orden 7) | DB el juego (de CTL LETRAS), la tinta, el estilo (bit 0 negrita, bit 1 cursiva) / DW x, y (arriba de la letra) / DB cuántas (120 como máximo) / por cada una, DB su código y DB su avance. Sin fondo |
 | DO_CAJAS (orden 9) | DB cuántas (n) / DW x, y, ancho, alto: lo que ocupan todas / n órdenes DO_RECT seguidas. Todas deben caber en ese rectángulo. n = 0: nada |
 | CTL LETRAS (38) | HL = el nombre de un fichero .LHD, A = uno de sus juegos; devuelve A = el número para DO_LETRAS; carry y A = error si no se puede. Se libera al volver a DESK |
@@ -1338,7 +1271,7 @@ Para que el mismo fuente valga casi entero en las dos familias:
 
 ## Las librerías
 
-Junto con `SIS.INC` se entregan unos ficheros fuente que dan nombre a las estructuras del sistema y resuelven el trabajo común de todos los programas: el arranque y el bucle de eventos, los accesorios, los programas de más de 48 KB y las medidas de los controles. Se distribuyen con la licencia MIT (ver [Licencia](#licencia-prog)).
+Junto con `SIS.INC` se entregan unos ficheros fuente que dan nombre a las estructuras del sistema y resuelven el trabajo común de todos los programas: el arranque y el bucle de eventos, los accesorios, los programas de más de 48 KB y las medidas de los controles. Se distribuyen con la licencia MIT (ver [La licencia](start.es.md#licencia)).
 
 <a id="lib-ficheros"></a>
 
@@ -1348,7 +1281,7 @@ Junto con `SIS.INC` se entregan unos ficheros fuente que dan nombre a las estruc
 |---|---|---|
 | Definiciones | `DEFS.ASM` | Las funciones del DOS (`_OPEN`, `_READ`...), las rutinas de la BIOS, las variables del MSX y `RUTA_MAX` (64, una ruta con su 0) |
 |  | `SIS.INC` | Las macros `SIS` y `CTL` y los nombres de los servicios, eventos, errores y estructuras. Incluye `VID.INC` y `COLORES.INC` |
-|  | `VID.INC` | La interfaz del driver de pantalla. La usa el sistema; un programa no llama al driver (ver [Normas de un programa](#lista-normas)) |
+|  | `VID.INC` | La interfaz del driver de pantalla. La usa el sistema; un programa no llama al driver (ver [Normas de un programa](start.es.md#lista-normas)) |
 |  | `COLORES.INC` | Los colores `CO_*` y los del interfaz `PC_*` (ver [Los colores](#colores)) |
 |  | `VENTANA.INC` | Los nombres del modelo de ventana, `VA_*`, y de sus piezas, `VP_*` |
 | El marco | `MARCO.ASM` | El arranque, el bucle de eventos y el reparto de cada evento a una rutina del programa |
@@ -1382,9 +1315,9 @@ Los ficheros se incluyen unos a otros por su nombre, sin carpeta: todas las carp
     JP MARCO_ARRANCA
 ```
 
-- **En la HD**, en lugar de `PANTALLA_DEFS.INC` y `SIS_PANTALLA.INC` se incluyen `HD_DEFS.INC` y `HD_VENTANA.INC`, que dan los mismos nombres con las medidas de la HD. El fuente se ensambla con el símbolo `HD` definido (en sjasmplus, `-DHD`): `LISTA.INC`, `PESTANAS.INC`, `CONTROLES.INC`, `MARCO.ASM` y `ACC_HOST.ASM` eligen con él lo de cada familia.
+- **En la HD**, en lugar de `PANTALLA_DEFS.INC` y `SIS_PANTALLA.INC` se incluyen `HD_DEFS.INC` y `HD_VENTANA.INC`, que dan los mismos nombres con las medidas de la HD. El fuente se ensambla con el símbolo `HD` definido (en sjasmplus, `-DHD`): `LISTA.INC`, `PESTANAS.INC`, `CONTROLES.INC`, `MARCO.ASM` y `ACC_HOST.ASM` eligen con él lo de cada familia. En el modelo de la ventana, la y y los altos son `DW` (ver [El modelo de ventana](#modelo)), y la cabecera lleva F_HD. Un .ARP ensamblado así es solo para la HD.
 - `LISTA.INC`, `PESTANAS.INC`, `CONTROLES.INC` y `CAMPO.INC` se incluyen solo si el programa usa esas estructuras, en cualquier lugar del fuente: contienen solo constantes.
-- Un programa sin el marco, como el de [Ejemplo completo](#ejemplo), necesita únicamente `SIS.INC` y las definiciones del DOS que use.
+- Un programa sin el marco, como el de [El programa en ensamblador](start.es.md#listado-asm), necesita únicamente `SIS.INC` y las definiciones del DOS que use.
 
 <a id="marco"></a>
 
@@ -1471,6 +1404,8 @@ Se activan con `DEFINE nombre` antes de `INCLUDE "marco.asm"`.
 ### Un programa con el marco
 
 El programa abre una ventana con una línea de estado, pone dos menús en la barra superior y escribe un texto. ESC, el cuadro de cierre o Archivo &gt; Salir terminan; CTRL+N abre Notas.
+
+Delante de este código van la cabecera y el icono, como en [El programa en ensamblador](start.es.md#listado-asm): `INCLUDE "arp.inc"`, `ARP_CABECERA "Ejemplo", F_SIS` e `icono { }`, con sus 20 filas. Sin ellos, el resultado no es un fichero .ARP.
 
 ```
     DEFINE APP_ACCESORIOS       ; (Notas y Calculadora en el menú ARdesk)
@@ -1810,255 +1745,16 @@ Un fuente que sirva para las dos familias toma las medidas de `CTL MEDIDAS` (ver
 | ST_NORMAL, ST_BLANCO |  | Estilos de `SIS T_TEXTO` (en B): negro sobre blanco, blanco sobre negro. En general, la tinta por 4 más el fondo |
 | ST_NEGRITA | 80h | Sumado al estilo, negrita |
 
-Los demás nombres de `PANTALLA_DEFS.INC` (los puertos del VDP y el reparto de la memoria de vídeo) describen el uso que hace el sistema de la pantalla: un programa no los utiliza (ver [Normas de un programa](#lista-normas)).
+Los demás nombres de `PANTALLA_DEFS.INC` (los puertos del VDP y el reparto de la memoria de vídeo) describen el uso que hace el sistema de la pantalla: un programa no los utiliza (ver [Normas de un programa](start.es.md#lista-normas)).
 
 <a id="normas"></a>
 
 ## Normas
 
-<a id="lista-normas"></a>
+Un programa cumple las normas de [Normas de un programa](start.es.md#lista-normas) y, en ensamblador, también estas:
 
-### Normas de un programa
-
-1. **Solo dentro de la ventana y con los servicios.** No se accede por cuenta propia al VDP, la paleta, los sprites o la memoria de vídeo, ni se cambia el modo de pantalla.
-2. **Saber repetir el dibujo** con SE_DIBUJA y SE_TAMANO, en cualquier momento.
-3. **Comprobar siempre el carry.** Puede faltar memoria, sitio en el disco o red: se indica con un aviso y se continúa.
-4. La pila, en la página 3. También la de lo que funcione desde una interrupción.
-5. **Salir siempre con el servicio SALIR** (`SIS SALIR`), con los ficheros cerrados, los ganchos repuestos, el sonido en silencio y la red cerrada.
-6. No usar direcciones del sistema que no figuren en este manual, ni contar con lo que hubiera en la memoria.
-7. En un trabajo largo, `SIS ESPERA` y, de vez en cuando, `SIS EV_MIRA`, para poder interrumpirlo con ESC.
-8. Preguntar antes de perder cambios (`SIS D_GUARDAR`).
-9. Los textos, fuera del código, para poder traducirlos.
-10. Las teclas habituales: `^C` copiar, `^X` cortar, `^V` pegar, `^Z` deshacer.
-
-<a id="no-hay"></a>
-
-### Lo que no ofrece el sistema
-
-- Arcos (se dibujan con DO_RAYA).
-- Líneas en O exclusivo.
-- Portapapeles de imágenes.
-- Campos de contraseña.
-- Sprites en una ventana.
-- Servicios de sonido.
-- Lanzar un programa del DOS y volver.
-
-<a id="ejemplo"></a>
-
-## Ejemplo completo
-
-El ejemplo abre una ventana con un menú, un botón y una línea de estado, y cuenta los clics que se hacen en ella. Funciona en las dos familias con el mismo binario.
-
-<a id="ejemplo-pasos"></a>
-
-### Funcionamiento
-
-1. **Comprobación del sistema** (`empieza`): compara las letras `SIS` de `SIS_BLOQUE` (0C010h), exige la versión de interfaz 8 y que `SIS_SEG` (0C0FEh) no sea 0. Si falla, salta a `sin_sistema`, que escribe un mensaje con la función `_STROUT` del DOS y termina con `_TERM`.
-2. **Pantalla y familia**: `SIS P_ABRE` abre la pantalla; `CTL MEDIDAS` llena la tabla `medidas`. Si el alto de la pantalla (`MD_PANT_H`) tiene el byte alto distinto de 0, es la HD y se usa `ventana_hd`; si no, `ventana_clasica`.
-3. **La ventana**: `SIS V_ABRE` la abre con la copia en `ventana` (30 bytes, sitio suficiente en las dos familias). `SIS V_MENUS` le pone la barra de menús. Después se dibuja el interior.
-4. **El bucle de eventos** (`bucle`): SE_IMAGEN se ignora; SE_CERRAR y la tecla ESC terminan; SE_MENU y SE_BOTON saltan a la acción que llega en HL, con la vuelta a `bucle` en la pila; SE_CLIC incrementa la cifra y redibuja; SE_DIBUJA y SE_TAMANO redibujan.
-5. **Las acciones**: `ac_saluda` muestra un aviso con `SIS D_AVISO`; `ac_salir` saca de la pila la dirección de vuelta y termina con `SIS SALIR`.
-6. **El dibujo** (`dibuja`): una sola lista de órdenes con `CTL DIBUJA` (un fondo que cubre todo el interior, recortado por el sistema; un marco; un texto con la cifra) y el texto de la línea de estado con `SIS V_ESTADO`.
-
-El modelo de ventana se define dos veces, porque la y y el alto ocupan un byte en la clásica y dos en la HD. El rectángulo de fondo usa 640 x 480 para cubrir cualquier ventana: lo que sobra se recorta.
-
-<a id="ejemplo-defs"></a>
-
-### Definiciones del DOS
-
-El ejemplo incluye un fichero `defs.asm` con estas tres definiciones del DOS:
-
-```
-BDOS        EQU 0005h
-_STROUT     EQU 09h
-_TERM       EQU 62h
-```
-
-<a id="listado"></a>
-
-### El listado
-
-```
-    ORG 0100h
-    INCLUDE "defs.asm"          ; (BDOS, _STROUT, _TERM)
-    INCLUDE "sis.inc"
-
-; Las piezas de una ventana (VP_*), iguales en las dos familias
-GP_PIEZAS   EQU 1 + 2 + 16 + 64     ; botones, estado, moverla, menús
-
-empieza:
-    LD HL,SIS_BLOQUE            ; ¿está el sistema? "SIS" y su versión
-    LD DE,firma
-    LD B,3
-.firma:
-    LD A,(DE)
-    CP (HL)
-    JP NZ,sin_sistema
-    INC HL
-    INC DE
-    DJNZ .firma
-    LD A,(HL)
-    CP 8                        ; (la interfaz que se necesita)
-    JP C,sin_sistema
-    LD A,(SIS_SEG)
-    OR A
-    JP Z,sin_sistema
-    SIS P_ABRE                  ; la pantalla, el ratón y el teclado
-    LD DE,medidas               ; ¿la clásica (512 x 212) o la HD (640 x 480)?
-    CTL MEDIDAS
-    LD HL,(medidas+MD_PANT_H)
-    LD A,H
-    OR A                        ; (más de 255 líneas: la HD)
-    LD HL,ventana_clasica
-    JR Z,.abre
-    LD HL,ventana_hd
-.abre:
-    LD DE,ventana               ; la copia: la pone el sistema
-    SIS V_ABRE
-    JR C,acaba
-    LD HL,ventana
-    LD DE,menus
-    SIS V_MENUS
-    CALL dibuja
-
-bucle:
-    SIS EV_SIGUIENTE            ; A = el evento
-    CP SE_IMAGEN                ; (una imagen sin nada: lo más frecuente)
-    JR Z,bucle
-    CP SE_CERRAR
-    JR Z,acaba
-    CP SE_MENU
-    JR Z,.accion
-    CP SE_BOTON
-    JR Z,.accion
-    CP SE_CLIC
-    JR Z,.clic
-    CP SE_DIBUJA
-    JR Z,.dibuja
-    CP SE_TAMANO
-    JR Z,.dibuja
-    CP SE_TECLA
-    JR NZ,bucle
-    LD A,C                      ; la tecla
-    CP 27
-    JR Z,acaba
-    JR bucle
-.clic:
-    LD A,(cifra)                ; de 0 a 9
-    INC A
-    CP '9'+1
-    JR C,.pon
-    LD A,'0'
-.pon:
-    LD (cifra),A
-.dibuja:
-    CALL dibuja
-    JR bucle
-.accion:                        ; HL = la acción del menú o del botón
-    LD DE,bucle
-    PUSH DE
-    JP (HL)
-
-ac_saluda:
-    LD HL,txt_hola
-    LD DE,botones_vale
-    SIS D_AVISO
-    RET
-ac_salir:
-    POP HL                      ; (la vuelta al bucle)
-acaba:
-    SIS SALIR                   ; a DESK o al DOS: no vuelve
-
-dibuja:
-    LD HL,ordenes
-    CTL DIBUJA
-    LD HL,txt_estado
-    SIS V_ESTADO
-    RET
-
-sin_sistema:
-    LD DE,txt_sin
-    LD C,_STROUT
-    CALL BDOS
-    LD B,1
-    LD C,_TERM
-    JP BDOS
-
-; ---- Los datos: en cualquier página ----
-firma:      DB "SIS"
-txt_sin:    DB "Hace falta ARdesk 2.0",13,10,"$"
-
-; La ventana: la y y el alto, DB en la clásica y DW en la HD
-ventana_clasica:
-    DW 96                       ; x (de 4 en 4)
-    DB 40                       ; y
-    DW 320                      ; ancho
-    DB 120                      ; alto
-    DW txt_titulo
-    DB GP_PIEZAS
-    DW botones
-    DW 0                        ; (lo mínimo: no cambia de tamaño)
-    DB 0
-    DS 13                       ; (las barras, a 0, y su número)
-ventana_hd:
-    DW 160                      ; x (de 8 en 8)
-    DW 120
-    DW 320
-    DW 160
-    DW txt_titulo
-    DB GP_PIEZAS
-    DW botones
-    DW 0, 0
-    DS 13
-ventana:    DS 30               ; la copia (27 en la clásica, 30 en la HD)
-
-menus:
-    DB 1                        ; un menú
-    DW txt_archivo, 8, opciones ; su título, su x y sus opciones
-opciones:                       ; texto, atajo, acción, condición
-    DW txt_saludar, 0, ac_saluda, 0
-    DW 1, 0, 0, 0               ; una raya
-    DW txt_salir, txt_esc, ac_salir, 0
-    DW 0
-botones:
-    DW txt_saludar, ac_saluda
-    DW 0
-botones_vale:
-    DW txt_vale, 0
-
-; Lo de dentro: x e y, desde la esquina de dentro de la ventana
-ordenes:
-    DB DO_RECT, PC_VENTANA
-    DW 0, 0, 640, 480           ; (lo que sobra, recortado)
-    DB DO_MARCO, PC_MARCO
-    DW 8, 6, 200, 30
-    DB DO_TEXTO, CO_NEGRO, PC_VENTANA, DT_NEGRITA
-    DW 16, 16
-    DB "Clics: "
-cifra:
-    DB "0",0
-    DB DO_FIN
-
-txt_titulo:  DB "Ejemplo",0
-txt_archivo: DB "Archivo",0
-txt_saludar: DB "Saludar",0
-txt_salir:   DB "Salir",0
-txt_esc:     DB "ESC",0
-txt_vale:    DB "Aceptar",0
-txt_hola:    DB "Hola desde un programa de ARdesk.",0
-txt_estado:  DB "Haz clic en la ventana",0
-medidas:     DS MD_TAM
-```
-
-<a id="ejemplo-arp"></a>
-
-### El .ARP del ejemplo
-
-Para instalar el ejemplo se le antepone una cabecera .ARP (ver [La cabecera](#cabecera)) con, al menos:
-
-- bytes 0-3, `ARDP`; byte 4, 1;
-- byte 5, F_SIS (4), más F_HD (8) para que DESK HD lo lance;
-- byte 8, 128;
-- su nombre en los bytes 32 a 47 y su icono en los bytes 96 a 255.
-
-El fichero resultante se copia en una de las carpetas de grupo, por ejemplo `UTILIDAD`.
+1. **Comprobar siempre el carry** al volver de un servicio.
+2. La pila, en la página 3. También la de lo que funcione desde una interrupción.
+3. **Salir siempre con `SIS SALIR`**, con los ganchos repuestos.
+4. No usar direcciones del sistema que no figuren en este manual, ni contar con lo que hubiera en la memoria.
+5. En un trabajo largo, `SIS ESPERA` y, de vez en cuando, `SIS EV_MIRA`. **Nunca con algo a medio grabar**: un fichero abierto para escribir o una memoria flash.

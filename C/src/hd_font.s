@@ -16,7 +16,7 @@
 
         .module ar_hd_font
         .include "ar.inc"
-        .globl  _ar_result, _ar_draw, _ar_hd_only
+        .globl  _ar_result, _ar_draw, _ar_hd_only, _AR_screen
 
 FN_NUMBER       = 0                     ; AR_Font: DB el número del sistema
 FN_SECOND       = 1                     ; DB el de la mitad de abajo (255: no)
@@ -149,6 +149,9 @@ done:
 failed:                                 ; (carry, A = el error)
         ld      hl, (font)
         ld      (hl), #0xFF
+        inc     hl
+        inc     hl
+        ld      (hl), #0                ; (FN_HEIGHT)
         jp      _ar_result
 
 title:
@@ -382,6 +385,15 @@ bold:
         ret
 
 _AR_FontWidth::                         ; (letra, texto, estilo)
+        ld      a, (_AR_screen + 3)     ; (la clásica: 0, con el error)
+        or      a, a
+        jr      NZ, 3$
+        ld      a, #E_SERVICIO
+        scf
+        call    _ar_result
+        ld      hl, #0
+        ret
+3$:
         ld      hl, #2
         add     hl, sp
         ld      e, (hl)

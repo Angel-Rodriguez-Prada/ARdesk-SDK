@@ -82,6 +82,8 @@ ACP_ABRE    EQU 9           ; (Red, en DESK: «Avanzado...») que se cierre y se
                             ; abra Estado de red (ACC_REDEST)
 ACP_RED     EQU 10          ; (El tiempo, el Calendario: «Abrir Red») que se
                             ; cierre y se abra Red (ACC_RED_CEN)
+ACP_VE_IMP  EQU 11          ; (el Panel, sus iconos) que se abra Impresoras
+ACP_VE_RED  EQU 12          ; (ACC_IMPRESORAS) o Red (ACC_RED_CEN), encima
 ACP_PDF     EQU 8           ; «PDF...»: el selector (Guardar) en el programa
                             ; (el módulo, en la página 2, no puede: el
                             ; selector va ahí) y, si se elige, AC_PDF

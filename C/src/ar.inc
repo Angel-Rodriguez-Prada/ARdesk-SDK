@@ -18,6 +18,7 @@ AR_ENTRY        = 0xC014
         .db     87, n
         .endm
 
+BDOS            = 0x0005
 SIS_SALIR       = 1
 SIS_P_ABRE      = 2
 SIS_EV_SIGUIENTE = 5
@@ -91,7 +92,8 @@ CTL_FORM_TECLA  = 17
 CTL_FORM_ELEGIDO = 18
 DO_ELIPSE       = 10
 
-EV_KEY          = 1             ; (AR_EV_*, y dónde está cada cosa en AR_Event)
+EV_KEY          = 1             ; (los eventos del sistema, y dónde está cada
+                                ; cosa en AR_Event)
 EV_CLICK        = 2
 EV_FRAME        = 4
 EV_MENU         = 5
@@ -124,3 +126,67 @@ DO_LETRAS       = 7
 DO_CAJAS        = 9
 VR_FIGURAS      = 9
 E_SERVICIO      = 1
+
+EV_RIGHT_CLICK  = 3
+EV_CLOSE        = 6
+EV_BUTTON       = 7
+EV_SCROLL       = 8
+EV_RESIZE       = 9
+EV_DRAW         = 10
+EV_RETURN       = 13            ; (la clásica: vuelve de estar minimizado)
+SIS_RELOJ       = 0xC0E1        ; (no 0: la barra de arriba es la de ARdesk, la de
+                                ; un programa de ventana)
+EVO_WINDOW      = 4
+EVO_X           = 5
+EVO_Y           = 7
+EVO_SCREEN_Y    = 11
+EVO_SIZE        = 13
+WINDOWS         = 9             ; (las hay de la 1 a la 8)
+
+W_TITLE         = 0             ; (AR_Window)
+W_WIDTH         = 2
+W_HEIGHT        = 4
+W_X             = 6
+W_Y             = 8
+W_DRAW          = 10
+W_CLICK         = 12
+W_RIGHT         = 14
+W_KEY           = 16
+W_FRAME         = 18
+W_SCROLL        = 20
+W_CLOSE         = 22
+W_RESTORE       = 24
+W_BUTTONS       = 26
+W_MENUS         = 28
+W_FORM          = 30
+W_LIST          = 32
+W_TABS          = 34
+W_STATUS        = 36
+W_PARTS         = 38
+W_BACKGROUND    = 39
+W_MIN           = 40            ; lo mínimo (4) y las barras (12)
+SIS_V_DIBUJO    = 69
+
+SIS_MOD_CARGA   = 49
+SIS_MOD_LLAMA   = 50
+SIS_MOD_SUELTA  = 51
+SIS_MOD_DONDE   = 61
+SIS_HISTORIA    = 84
+CTL_CURSOR      = 22
+SIS_MAP_RUT     = 0xC0F4        ; (DW: las rutinas del mapper)
+E_MEMORY        = 2             ; (AR_ERR_*)
+E_FILE          = 3
+E_NET           = 10
+E_HOST          = 11
+E_CLOSED        = 12
+PATH_MAX        = 80
+
+TR_WINDOW       = 0             ; (trhook.s)
+TR_WORD         = 1
+TR_BUTTONS      = 2
+TR_MENUS        = 3
+TR_ITEMS        = 4
+TR_TEXT         = 5
+TR_POINTERS     = 6
+TR_DIALOG       = 7
+

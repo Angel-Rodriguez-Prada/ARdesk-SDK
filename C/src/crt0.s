@@ -15,7 +15,6 @@
         .globl  s__DATA, s__HEAP, l__HEAP
         .globl  s__INITIALIZER, l__INITIALIZER, s__INITIALIZED
 
-BDOS            = 0x0005
 SIS_BLOQUE      = 0xC010        ; "SIS" y la versión de la interfaz
 SIS_SEG         = 0xC0FE
 AR_INTERFACE    = 8             ; (la que hace falta: ARdesk 2.0)
@@ -59,9 +58,11 @@ start:
         SIS     SIS_P_ABRE
         ld      de, #_AR_screen
         CTL     CTL_MEDIDAS
+        call    at_start                ; (lo de cada parte que lo necesita)
         call    _main
 _exit::
 _AR_Exit::
+        call    at_exit                 ; (cerrar la red, callar el sonido...)
         SIS     SIS_SALIR
 
 too_big:
@@ -96,12 +97,17 @@ _ar_switches::
         .db     0x3E, 1, 0xC9, 0x3E, 1, 0xC9, 0x3E, 1, 0xC9, 0x3E, 1, 0xC9
         .db     0x3E, 1, 0xC9, 0x3E, 1, 0xC9, 0x3E, 1, 0xC9, 0x3E, 1, 0xC9
         .db     0x3E, 1, 0xC9, 0x3E, 1, 0xC9, 0x3E, 1, 0xC9, 0x3E, 1, 0xC9
+        .db     0x3E, 0, 0xC9, 0x3E, 0, 0xC9    ; (16 y 17: AR_Undo, AR_Redo)
 
         ;; El orden de las zonas para el enlazador
         .area   _HOME
         .area   _INITIALIZER
         .area   _GSINIT
         .area   _GSFINAL
+        .area   _ATSTART                ; lo que hay que hacer al empezar, con
+        .area   _ATSTARTEND             ; la pantalla ya abierta, y al acabar:
+        .area   _ATEXIT                 ; CALL de cada parte de la librería que
+        .area   _ATEXITEND              ; esté en el programa
 
         .area   _DATA
         .area   _INITIALIZED
@@ -142,4 +148,12 @@ gs_test:
 gs_next:
         ;; (detrás, lo que añada el compilador)
         .area   _GSFINAL
+        ret
+        .area   _ATSTART
+at_start:
+        .area   _ATSTARTEND
+        ret
+        .area   _ATEXIT
+at_exit:
+        .area   _ATEXITEND
         ret

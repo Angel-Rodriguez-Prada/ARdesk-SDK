@@ -41,6 +41,7 @@ _RDDRV      EQU 73h         ; (Nextor: sectores de una unidad, de 32 bits)
 _DELETE     EQU 4Dh
 _GDRVR      EQU 78h         ; (Nextor)
 _GDLI       EQU 79h         ; (Nextor)
+_PSOPS      EQU 80h         ; (Nextor 3: su almacén fijo, _NEXTOR.PSF)
 _CDRVR      EQU 7Bh         ; (Nextor)
 _GDATE      EQU 2Ah         ; HL = año, D = mes, E = día
 _SDATE      EQU 2Bh
@@ -72,7 +73,9 @@ PUTPNT      EQU 0F3F8h      ; búfer de teclado: siguiente posición a escribir
 GETPNT      EQU 0F3FAh      ; búfer de teclado: siguiente posición a leer
 KEYBUF      EQU 0FBF0h      ; búfer de teclado (40 bytes)
 KEYBUF_FIN  EQU KEYBUF+40
+    IFNDEF EN_V9968         ; (arpaint/ap_v9968.inc)
 RG9SAV      EQU 0FFE8h      ; copia de R#9 de la BIOS (NT: 50/60 Hz)
+    ENDIF
 RG18SAV     EQU 0FFF1h      ; y de R#18 (el centrado: SET ADJUST)
 H_TIMI      EQU 0FD9Fh      ; el gancho de la interrupción del reloj
 JIFFY       EQU 0FC9Eh      ; +1 en cada interrupción de VBLANK

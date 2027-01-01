@@ -3,7 +3,7 @@
 ;;
 ;; topagain.s - _ar_top_again: al quitar una ventana (también la del selector de
 ;; ficheros), la clásica no toma las medidas de la que queda arriba hasta que
-;; acaba de dar los AR_EV_DRAW: lo que se dibujara antes iría contado desde la
+;; acaba de dar los SE_DIBUJA: lo que se dibujara antes iría contado desde la
 ;; que ya no está. Aquí, en el momento. Conserva todos los registros.
 
         .module ar_topagain

@@ -9,7 +9,7 @@
 
         .module ar_hd_sprit
         .include "ar.inc"
-        .globl  _ar_result, _ar_hd_only
+        .globl  _ar_result, _ar_hd_only, _ar_can_show
 
 HEAD            = 6                     ; la cabecera: cuántas, el de trabajo, x, y
 SPRITE          = 15                    ; (FG_TAM)
@@ -42,6 +42,8 @@ _AR_DrawSprites::                       ; (fondo, tabla)
         call    _ar_hd_only
         call    params
 draw:
+        call    _ar_can_show            ; (tapada por otra ventana: nada)
+        jp      NZ, _ar_result
         call    first
         jr      Z, 3$
         ld      de, #flags

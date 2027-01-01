@@ -98,7 +98,7 @@ SIS_RESERVA2 EQU 0C0F2h     ; (y 1 más)
 SIS_JUEGOS_N EQU 0C0E8h     ; los juegos de letras de la VRAM: cuántos y la
 SIS_JUEGOS  EQU 0C0E9h      ; clave de cada uno (sitio para 8; hoy, 2: negro sobre blanco, normal y negrita); los genera el sistema, y
                             ; la librería los mira en cada texto
-                            ; (lib/texto.asm, JUEGO_BUSCA)
+                            ; (lib/texto_sis.asm, JUEGO_BUSCA)
 SIS_TPA2    EQU 0C0F3h      ; (el segmento del TPA en la página 2; lo pone
                             ; el cargador, como los tres de detrás)
 SIS_MAP_RUT EQU 0C0F4h      ; (DW: las rutinas del mapper, EXTBIO 0402h)
@@ -107,7 +107,8 @@ SIS_PUT1    EQU 0C0F8h      ; (JP: PUT_P1 del DOS; lo pone el cargador)
 SIS_GET1    EQU 0C0FBh      ; (JP: GET_P1)
 SIS_SEG     EQU 0C0FEh      ; el segmento del sistema
 SIS_LANZADO EQU 0C0FFh      ; 1: la aplicación la ha lanzado DESK
-SIS_INTERFAZ EQU 8          ; la versión de esta interfaz (8: IP_VISTA, IP_A_COLA; 7: SIS_IMP, IP_PICA; 2: varias
+SIS_INTERFAZ EQU 9          ; la versión de esta interfaz (9, la 2.1: el aviso de
+                            ; SIS_D_FICHERO lo da el sistema; 8: IP_VISTA, IP_A_COLA; 7: SIS_IMP, IP_PICA; 2: varias
                             ; ventanas, SIS_V_QUITA...; 3: los juegos de
                             ; letras, los programas ligeros, SIS_P_FORMAS;
                             ; 4: la VRAM que se pide, SIS_P_VRAM_PIDE; 5: la
@@ -136,8 +137,9 @@ SIS_P_ABRE      EQU 2       ; la pantalla de ARdesk (SCREEN 6, la paleta, la
 SIS_P_RECT      EQU 3       ; rellena: HL = x, E = y, BC = ancho, D = alto,
                             ; A = el color (0-3)
 SIS_T_TEXTO     EQU 4       ; el texto HL (acabado en 0; 10, otra línea), con
-                            ; la letra del sistema (8 x 8 puntos), en x = DE
-                            ; (múltiplo de 4), y = A, con el estilo B (ST_*)
+                            ; la letra del sistema (8 de alto; de ancho, cada
+                            ; letra el suyo: SIS_T_ANCHO), en x = DE, y = A,
+                            ; con el estilo B (ST_*)
 SIS_EV_SIGUIENTE EQU 5      ; -> el siguiente evento (espera a que haya uno
                             ; o a la siguiente imagen): A = SE_*; con
                             ; SE_TECLA, C = la tecla; con SE_CLIC y SE_CLIC2,
@@ -264,7 +266,9 @@ SIS_P_FONDO     EQU 46      ; la trama del escritorio en HL = x, E = y, BC =
 SIS_D_FICHERO   EQU 47      ; el selector de ficheros (abrir o guardar): HL
                             ; = DF_* -> A = 0, aceptado (en los búferes, la
                             ; ruta y el nombre elegidos); 1, cancelado.
-                            ; Carry: sin el módulo o sin memoria (E_*)
+                            ; Carry: sin el módulo o sin memoria (E_*), y el
+                            ; aviso ya lo ha dado el sistema (desde la
+                            ; interfaz 9; antes, nadie)
 SIS_D_ACERCA    EQU 48      ; el Acerca de de ARdesk (0: el de ARdesk), con el nombre HL de la
                             ; aplicación; hasta una tecla o un clic
 ; (los módulos, .ARM: modulos.asm. En la carpeta de ARdesk, se cargan en
@@ -287,7 +291,8 @@ SIS_MOD_VACIA   EQU 53      ; fuera de la caché los módulos que nadie usa
                             ; y el segundo segmento del sistema (se carga
                             ; otra vez al pedirlo), si no tiene la cola de
                             ; impresión a medias; con C = 1, también así
-                            ; (DESK, al acabar) (sus segmentos, libres) ->
+                            ; (DESK, al acabar); con C = 2, los del sistema,
+                            ; no (DESK, sin memoria) (sus segmentos, libres) ->
                             ; A = cuántos
 ; (los idiomas: el elegido en el Panel de control, DESK.CFG)
 SIS_I_IDIOMA    EQU 54      ; -> A = el idioma (su número en los .IDI;
@@ -362,9 +367,9 @@ SIS_V_SUBE      EQU 71      ; sube la ventana HL: si se veía entera, solo su
                             ; 1: lo de dentro, de la aplicación)
 SIS_T_JUEGO     EQU 72      ; A = una clave (negrita * 128 + tinta * 4 + fondo)
                             ; -> A = su juego de letras, el de negro sobre blanco (lo genera si no está
-                            ; en SIS_JUEGOS: lib/texto.asm, JUEGO_BUSCA)
+                            ; en SIS_JUEGOS: lib/texto_sis.asm, JUEGO_BUSCA)
 SIS_T_LETRA     EQU 73      ; (ya no hace nada: las letras extra, en códigos
-                            ; fijos, lib/texto.asm, GLIFO_ORIGEN)
+                            ; fijos, lib/texto_sis.asm, GLIFO_ORIGEN)
 SIS_V_DEBAJO    EQU 74      ; la de arriba, como una de debajo (su título
                             ; sin rayas ni cuadro de cierre): DESK, antes de
                             ; lanzar un programa que se queda su pantalla
@@ -391,7 +396,9 @@ SIS_P_VRAM_PIDE EQU 79      ; A = las líneas de VRAM que pide el programa,
                             ; programa lanzado por DESK se devuelve solo al
                             ; volver a DESK
 SIS_P_VRAM_DEVUELVE EQU 80  ; HL = lo que dio SIS_P_VRAM_PIDE (0FFFDh a 0FFFFh:
-                            ; ARLANZA, empieza y acaba un programa)
+                            ; ARLANZA, empieza y acaba un programa; en la
+                            ; clásica, con A = de quién: programas.asm; y
+                            ; 0FFFCh, sis_vram.asm)
 SIS_V_MENUS     EQU 81      ; los menús DE (como los de SIS_M_PON; 0: ninguno)
                             ; de la ventana HL, en su barra de menús
                             ; (VP_MENUS: la misma rutina que la de arriba,
@@ -481,7 +488,7 @@ SIS_T_ANCHOS    EQU 93      ; la tabla de los anchos de la letra del sistema
                             ; uno (cada letra, su ancho y 1, como
                             ; SIS_T_ANCHO). Solo la HD (norma 10: DESK HD,
                             ; los nombres de una carpeta); la clásica,
-                            ; carry y E_SERVICIO (sus letras, de ancho fijo)
+                            ; carry y E_SERVICIO (SIS_T_ANCHO, letra a letra)
 SIS_ESPERA      EQU 94      ; el ratón de espera (el de la carga, animado,
                             ; en el centro: docs/raton-espera.md) para un
                             ; proceso largo: A = 1, en marcha; A = 0, fuera.
@@ -499,7 +506,20 @@ SIS_P_FIJA      EQU 95      ; la letra de 80 columnas en la pantalla, para un
                             ; x y la y de la pantalla, recortada a ella. Carry
                             ; y E_SERVICIO: una orden mala. Solo la clásica
                             ; (docs/estudio-tres-chips.md, fase 2)
-SIS_N           EQU 96      ; (cuántos números hay; la tabla de cada familia
+SIS_T_PINTA     EQU 96      ; (la clásica, desde la 2.1: lib/texto_desk.asm) el texto HL
+                            ; con las variables de DE (TP_TAM bytes: clip_* y
+                            ; t_*, lib/dibujo_datos.inc y texto_datos.inc),
+                            ; proporcional o en casillas (t_negrita, DT_*); A =
+                            ; TP_*. HL = la x de delante y DE = la de detrás
+                            ; (TP_MIDE: DE = lo que ocupa)
+TP_PINTA        EQU 0
+TP_CENTRO       EQU 1       ; t_x, su centro (de una línea, proporcional)
+TP_MIDE         EQU 2
+TP_LINEA        EQU 3       ; E = las letras de su primera línea, en t_cols * 8
+                            ; puntos (como la parte TP_PINTA)
+TP_CABEN        EQU 4       ; E = las letras que caben en t_x puntos
+TP_TAM          EQU 9 + 11
+SIS_N           EQU 97      ; (cuántos números hay; la tabla de cada familia
                             ; puede tener menos: SIS_TABLA_N, y los de
                             ; detrás vuelven con E_SERVICIO)
 
@@ -584,8 +604,8 @@ DO_RAYA_DOBLE   EQU 80h     ; (la HD, en el color de DO_RAYA: en dos filas, y
                             ; e y + 1: la tarta de ARCALC)
 DO_TEXTO        EQU 4       ; DB tinta, fondo, estilo (DT_*) / DW x, y / el texto
                             ; (acabado en 0; 10, otra línea; hasta DO_TXT_MAX
-                            ; letras); la letra del sistema (la clásica: la x,
-                            ; de 4 en 4)
+                            ; letras); la letra del sistema (cada letra, su
+                            ; ancho: SIS_T_ANCHO)
 DO_MUEVE        EQU 5       ; DW x, y, ancho, alto, x e y de destino: mueve
                             ; una zona de lo de dentro
 DO_ICONO        EQU 6       ; DB el dibujo (TIPO_*), el estado (b0: elegido)
@@ -652,8 +672,8 @@ DT_NEGRITA      EQU 1       ; (el estilo de DO_TEXTO)
 DT_FIJA         EQU 2       ; la letra del sistema (fina, o gruesa con DT_NEGRITA),
                             ; cada una en una casilla de 8, centrada; la primera
                             ; línea; sin fondo (quien la usa borra antes). No es
-                            ; una letra nueva (Angel a la HD, 30-11). La clásica
-                            ; lo ignora (su letra ya es de 8)
+                            ; una letra nueva (Angel a la HD, 30-11). En las
+                            ; dos familias, solo para quien necesite columnas
 DO_TXT_MAX      EQU 120
 
     INCLUDE "colores.inc"   ; (los colores: CO_*, PC_*)
@@ -989,6 +1009,12 @@ C3_LT_N     EQU 2
     IFNDEF HD
 C3_AN_ESPERA EQU CTL_VRAM + 1 ; (solo del sistema: SIS_ESPERA, A = 1; la
                             ; clásica, sis3_anima.asm)
+C3_MENU     EQU C3_AN_ESPERA + 1 ; (solo del sistema) dibuja el desplegable
+                            ; mb_* (menus.asm; sis3_menu.asm)
+C3_CUADROS  EQU C3_MENU + 1 ; (ídem) los cuadros del título (sis3_cuadros.asm)
+C3_MINIMIZA EQU C3_CUADROS + 1 ; (ídem) ¿un clic en el de minimizar?
+CV_TITULO   EQU 0A000h      ; (en el segmento SIS_CONVIVE: sv_estado) el título
+CV_TITULO_MAX EQU 12        ; de la ventana de un programa que se minimiza
     ENDIF
     IFDEF HD
 ; ---- Los números del tercer segmento de la HD (sv_s3), tras los de
@@ -1105,6 +1131,10 @@ SE_ESTADO   EQU 12          ; la línea de estado (SIS_V_ESTADO_ZONA): C = 1,
                             ; nombre de un botón con dibujo)
 SE_MENU_NADA EQU 11         ; un menú, cerrado sin elegir nada (DESK: si
                             ; se abrió desde la aplicación congelada, a ella)
+SE_VUELVE   EQU 13          ; (la clásica, desde la 2.1) se vuelve de haberlo minimizado: uno
+                            ; que se queda la pantalla (F_MINI: AREDIT, ARCALC)
+                            ; pide y pone otra vez su VRAM, su barra de menús y
+                            ; su pantalla (SIS_V_REDIBUJA); los demás, nada
 SE_DIBUJA   EQU 10          ; lo de dentro de la ventana HL, otra vez (HL =
                             ; 0: el escritorio, con SIS_V_ESCRITORIO): el
                             ; sistema ya ha dibujado su marco (lo de dentro,

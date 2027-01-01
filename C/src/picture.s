@@ -6,14 +6,21 @@
 
         .module ar_picture
         .include "ar.inc"
-        .globl  _ar_result
+        .globl  _ar_result, _ar_into
 
         .macro  VRAM    f
         ld      b, #f
         CTL     CTL_VRAM
         .endm
 
+        .area   _ATEXIT                 ; (el destino es uno para todos los
+        call    window                  ; programas)
+
         .area   _CODE
+window:
+        ld      a, #0xFF
+        VRAM    VR_DESTINO
+        ret
 _AR_NewPicture::                        ; (ancho, alto) -> el dibujo, o 255
         pop     bc
         pop     hl
@@ -43,11 +50,25 @@ number:                                 ; (sin error: L)
 
 _AR_FreePicture::
         call    params
+        ld      hl, #_ar_into           ; (si se dibujaba en él: a la ventana)
+        inc     a
+        cp      a, (hl)
+        jr      NZ, 1$
+        ld      (hl), #0
+1$:
+        dec     a
         VRAM    VR_SUELTA
         jp      _ar_result
 _AR_DrawInto::
         call    params
+        push    af
         VRAM    VR_DESTINO
+        pop     bc
+        jp      C, _ar_result
+        inc     b                       ; (AR_THE_WINDOW: 0)
+        ld      a, b
+        ld      (_ar_into), a
+        xor     a, a
         jp      _ar_result
 _AR_LoadPicture::                       ; (dibujo, ruta)
         call    params

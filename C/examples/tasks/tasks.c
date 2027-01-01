@@ -48,57 +48,26 @@ char name[13] = "TASKS.TXT";
 #define ALL         (TASKS * (LETTERS + 6))     /* what a whole file takes */
 static char buffer[ALL + 2];
 
-/* ---- The window -------------------------------------------------------- */
-
-#define ID_NEW      1
-#define ID_OPEN     2
-#define ID_SAVE     3
-#define ID_PRINT    4
-#define ID_ABOUT    5
-#define ID_QUIT     6
-#define ID_COPY     7
-#define ID_DELETE   8
+/* ---- The list and the controls ----------------------------------------- */
 
 #define SW_TASKS    AR_SWITCH(0)            /* on when there are tasks */
 #define SW_SELECTED AR_SWITCH(1)            /* on when there is one selected */
 
-static const AR_MenuItem file_items[] = {
-    { "New", "^N", ID_NEW, 0 },
-    { "Open...", "^O", ID_OPEN, 0 },
-    { "Save...", "^S", ID_SAVE, SW_TASKS },
-    { "Print", "^P", ID_PRINT, SW_TASKS },
-    AR_MENU_LINE,
-    { "About...", 0, ID_ABOUT, 0 },
-    { "Quit", 0, ID_QUIT, 0 },
-    AR_MENU_END
-};
-static const AR_MenuItem task_items[] = {   /* (also with the right button) */
-    { "Copy", "^C", ID_COPY, SW_SELECTED },
-    { "Delete", "^D", ID_DELETE, SW_SELECTED },
-    AR_MENU_END
-};
-static const AR_Menu menus[] = {
-    { "File", file_items },
-    { "Task", task_items },
-    { 0, 0 }
-};
+/* The controls: what to add. Their height in the window is set in draw() */
+#define C_FIELD     1
+#define C_ADD       2
 
-static AR_Window window = {
-    AR_CENTER, AR_CENTER, 360, 176, "Tasks",
-    AR_W_MENUS + AR_W_STATUS + AR_W_MOVE, 0
-};
-static unsigned char win;
-
-/* The form: what to add. Its place is set in draw() */
-#define C_FIELD     0
-#define C_ADD       1
+static void add(void);
+static void show_status(void);
 
 static char new_text[LETTERS + 1];
 static AR_Field field = { new_text, LETTERS };
-static AR_FORM(form, 2) = { 2, C_FIELD, {
-    AR_CTL_FIELD(8, 0, 256, &field),
-    AR_CTL_BUTTON(276, 0, 64, "Add", AR_DEFAULT)
-} };
+static AR_Control form[] = {
+    AR_FORM,
+    AR_CTL_FIELD(8, 0, 256, &field, 0),
+    AR_CTL_DEFAULT(276, 0, 64, "Add", add),
+    AR_FORM_END
+};
 
 static const char *cell(unsigned int row, unsigned char column) AR_API
 {
@@ -113,13 +82,19 @@ static unsigned char check(unsigned int row, unsigned char toggle) AR_API
     }
     return done[row];
 }
-static const AR_Column columns[] = {
-    { 20, LETTERS * 8, 0, "What to do" },
+static AR_Column columns[] = {
+    { 20, 0, 0, "What to do" },             /* (its width, in draw) */
     AR_COLUMNS_END
 };
 AR_List list = {
-    8, 6, 332, 80, 0, 0, AR_NO_ROW, columns, cell,
-    AR_L_TITLES + AR_L_CHECKS, check
+    .x = 8, .y = 6, .width = 332, .height = 80,
+    .selected = AR_NO_ROW,
+    .columns = columns,
+    .text = cell,
+    .flags = AR_L_TITLES + AR_L_CHECKS,
+    .check = check,
+    .changed = show_status,
+    .checked = show_status
 };
 
 static char status[] = "00 tasks, 00 done";
@@ -144,19 +119,15 @@ static void show_status(void)
     AR_SetSwitch(1, list.selected == AR_NO_ROW ? AR_OFF : AR_ON);
 }
 
+/* The list and the controls are drawn by ARdesk, after this */
 static void draw(void)
 {
-    AR_Rect r;
-    int y;
+    int y = AR_inside.height - AR_screen.control_height - 7;
 
-    AR_GetInside(&r);
-    AR_FillRect(AR_C_WINDOW, 0, 0, r.width, r.height);  /* (gray on the HD) */
-    y = r.height - AR_screen.control_height - 7;
-    form.control[C_FIELD].y = y;
-    form.control[C_ADD].y = y;
+    form[C_FIELD].y = y;
+    form[C_ADD].y = y;
     list.height = y - 12;
-    AR_DrawList(&list);
-    AR_DrawForm(&form);
+    columns[0].width = list.width - AR_screen.scroll_width - columns[0].x;
     show_status();
 }
 
@@ -203,7 +174,7 @@ static void add(void)
     done[count++] = 0;
     changed = 1;
     new_text[0] = 0;
-    AR_DrawControl(&form, C_FIELD);
+    AR_DrawControl(form, C_FIELD);
     show(count - 1);
 }
 
@@ -231,7 +202,25 @@ static void copy(void)
         return;
     for (n = 0; text[list.selected][n]; n++)
         ;
-    AR_SetClipboard(text[list.selected], n);
+    if (AR_SetClipboard(text[list.selected], n))
+        AR_Message("It could not be copied.");
+}
+
+/* What the user chooses: it is the name of the tasks only if all goes well */
+static char new_path[64], new_name[13];
+
+/* It is another file now ("": a new one) */
+static void set_file(const char *new_path, const char *new_name)
+{
+    strcpy(path, new_path);
+    if (new_path[0]) {
+        strcpy(name, new_name);
+        AR_SetTitle(0, name);
+    } else {
+        strcpy(name, "TASKS.TXT");
+        AR_SetTitle(0, "Tasks");
+    }
+    changed = 0;
 }
 
 /* 1: saved */
@@ -240,11 +229,13 @@ static unsigned char save(void)
     char *p = buffer;
     unsigned char i, j;
 
-    if (!AR_ChooseFile(AR_TO_SAVE, "Save the tasks", path, name, 0)) {
+    strcpy(new_path, path);
+    strcpy(new_name, name);
+    if (!AR_ChooseFile(AR_TO_SAVE, "Save the tasks", new_path, new_name, 0)) {
         not_chosen();
         return 0;
     }
-    if (AR_FileExists(path) && !AR_AskReplace(name))
+    if (AR_FileExists(new_path) && !AR_AskReplace(new_name))
         return 0;
     for (i = 0; i != count; i++) {
         *p++ = '[';
@@ -256,12 +247,11 @@ static unsigned char save(void)
         *p++ = 13;
         *p++ = 10;
     }
-    if (AR_SaveFile(path, buffer, p - buffer)) {
+    if (AR_SaveFile(new_path, buffer, p - buffer)) {
         error();
         return 0;
     }
-    changed = 0;
-    AR_SetTitle(win, name);
+    set_file(new_path, new_name);
     return 1;
 }
 
@@ -279,23 +269,8 @@ static unsigned char can_leave(void)
     return 0;
 }
 
-/* It is another file now ("": a new one) */
-static void set_file(const char *new_path, const char *new_name)
-{
-    strcpy(path, new_path);
-    if (new_path[0]) {
-        strcpy(name, new_name);
-        AR_SetTitle(win, name);
-    } else {
-        strcpy(name, "TASKS.TXT");
-        AR_SetTitle(win, "Tasks");
-    }
-    changed = 0;
-}
-
 static void open(void)
 {
-    static char new_path[64], new_name[13];
     char *p = buffer;
     unsigned int size;
     unsigned char n, cut;
@@ -334,7 +309,7 @@ static void open(void)
         while (*p == 13 || *p == 10)
             p++;
     }
-    if (*p && *p != 26)
+    if (*p != 26 && p != buffer + size)     /* (more tasks, or not a text) */
         cut = 1;
     show(AR_NO_ROW);
     if (cut) {              /* (a new one: that the user does not save it on
@@ -361,81 +336,80 @@ static void print(void)
     if (!AR_PrintOpen(name)) {
         AR_PrintLine("Things to do", AR_PRINT_BOLD + AR_PRINT_CENTER);
         AR_PrintLine("", 0);
-        for (i = 0; i != count; i++)
+        for (i = 0; i != count && !AR_error; i++)
             AR_PrintLine(text[i], done[i] ? AR_PRINT_ITALIC : 0);
-        AR_PrintClose();
+        if (!AR_error)
+            AR_PrintClose();
     }
-    if (AR_error)
+    if (AR_error) {
+        AR_PrintCancel();
         AR_Message("It could not be printed.");
+    }
 }
 
-/* 0: the program ends */
-static unsigned char command(unsigned int id)
+static void save_tasks(void)
 {
-    switch (id) {
-    case ID_NEW:    new_list();     break;
-    case ID_OPEN:   open();         break;
-    case ID_SAVE:   save();         break;
-    case ID_PRINT:  print();        break;
-    case ID_ABOUT:  AR_About("Tasks"); break;
-    case ID_COPY:   copy();         break;
-    case ID_DELETE: delete_task();  break;
-    case ID_QUIT:   return !can_leave();
-    }
-    return 1;
+    save();
 }
 
-static unsigned char key(unsigned char k)
+static void about(void)
 {
-    switch (k) {
-    case AR_CTRL('N'): return command(ID_NEW);
-    case AR_CTRL('O'): return command(ID_OPEN);
-    case AR_CTRL('S'): return count ? command(ID_SAVE) : 1;
-    case AR_CTRL('P'): return count ? command(ID_PRINT) : 1;
-    case AR_CTRL('C'): return command(ID_COPY);
-    case AR_CTRL('D'): return command(ID_DELETE);
-    case AR_KEY_ESC:   return command(ID_QUIT);
-    }
-    return 1;
+    AR_About("Tasks");
 }
+
+/* The menu, ESC and the close box */
+static void quit(void)
+{
+    if (can_leave())
+        AR_Quit();
+}
+
+/* ---- The window -------------------------------------------------------- */
+
+static const AR_MenuItem file_items[] = {
+    { "New", "^N", new_list, 0 },
+    { "Open...", "^O", open, 0 },
+    { "Save...", "^S", save_tasks, 0 },
+    { "Print", "^P", print, SW_TASKS },
+    AR_MENU_LINE,
+    { "About...", 0, about, 0 },
+    { "Quit", 0, quit, 0 },
+    AR_MENU_END
+};
+static const AR_MenuItem task_items[] = {   /* (also with the right button) */
+    { "Copy", "^C", copy, SW_SELECTED },
+    { "Delete", "^D", delete_task, SW_SELECTED },
+    AR_MENU_END
+};
+static const AR_Menu menus[] = {
+    { "File", file_items },
+    { "Task", task_items },
+    { 0, 0 }
+};
+
+/* The right button */
+static void task_menu(void)
+{
+    AR_ContextMenu(task_items);
+}
+
+static AR_Window window = {
+    .title = "Tasks",
+    .width = 360,
+    .height = 176,
+    .draw = draw,
+    .right_click = task_menu,
+    .close = quit,
+    .menus = menus,
+    .form = form,
+    .list = &list,
+    .status = status
+};
 
 void main(void)
 {
-    AR_Event ev;
-    unsigned char going = 1;
-
     if (AR_IsHD())                          /* (there is more room) */
         window.height = 280;
-    win = AR_OpenWindow(&window);
-    if (!win)
-        return;
-    AR_SetMenus(win, menus);
-    draw();
-    while (going) {
-        AR_NextEvent(&ev);
-        /* First, the form and the list: what is theirs becomes AR_EV_NONE.
-         * (The form before: the left and right keys are for the field) */
-        if (AR_FormEvent(&form, &ev) == C_ADD)
-            add();
-        if (AR_ListEvent(&list, &ev))
-            show_status();
-        switch (ev.type) {
-        case AR_EV_DRAW:
-        case AR_EV_RESIZE:
-            draw();
-            break;
-        case AR_EV_RIGHT_CLICK:
-            AR_ContextMenu(task_items);
-            break;
-        case AR_EV_MENU:
-            going = command(ev.value);
-            break;
-        case AR_EV_KEY:
-            going = key(ev.code);
-            break;
-        case AR_EV_CLOSE:
-            going = command(ID_QUIT);
-            break;
-        }
-    }
+    if (AR_Run(&window))
+        AR_Message("There is not enough memory.");
 }

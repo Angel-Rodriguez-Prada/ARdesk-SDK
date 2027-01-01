@@ -27,8 +27,12 @@
 ; Las banderas (byte 5; las mismas que base/arp_defs.inc)
     IFNDEF F_SIS
 F_MODO      EQU 1           ; cambia el modo de pantalla (no es ligero)
+F_RED       EQU 2           ; necesita la red
 F_SIS       EQU 4           ; un programa de ARdesk (usa el sistema)
 F_HD        EQU 8           ; también para ARdesk HD
+F_NO_V9990  EQU 64          ; (la clásica: no funciona en la pantalla de la
+                            ; V9990)
+F_MINI      EQU 128         ; (la clásica, desde la 2.1) con F_MODO: se puede minimizar
     ENDIF
 
     MACRO ARP_CABECERA nombre?, banderas?

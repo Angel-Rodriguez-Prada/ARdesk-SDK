@@ -2,11 +2,11 @@
 ;; MIT License: see the file LICENSE-PROG.
 ;;
 ;; ctxmenu.s - AR_ContextMenu: un menú junto al puntero; lo elegido llega
-;; como AR_EV_MENU.
+;; como un menú de la ventana.
 
         .module ar_ctxmenu
         .include "ar.inc"
-        .globl  _ar_result
+        .globl  _ar_result, _ar_tr
 
         .area   _CODE
 _AR_ContextMenu::
@@ -14,5 +14,7 @@ _AR_ContextMenu::
         pop     hl
         push    hl
         push    bc
+        ld      a, #TR_ITEMS
+        call    _ar_tr
         SIS     SIS_M_CONTEXTUAL
         jp      _ar_result

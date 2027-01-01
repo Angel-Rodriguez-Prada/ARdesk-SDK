@@ -7,7 +7,7 @@
 
         .module ar_asktext
         .include "ar.inc"
-        .globl  _ar_result, _ar_ok_text, _ar_words
+        .globl  _ar_result, _ar_ok_text, _ar_words, _ar_tr
 
         .area   _DATA
 table:  .ds     8                       ; DT_*: texto, botones, búfer, letras, tipo
@@ -31,6 +31,10 @@ ask:
         inc     hl
         ld      d, (hl)
         inc     hl
+        ex      de, hl
+        ld      a, #TR_TEXT
+        call    _ar_tr
+        ex      de, hl
         ld      (table + 0), de
         ld      e, (hl)
         inc     hl

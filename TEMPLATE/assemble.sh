@@ -3,4 +3,4 @@
 # folder of an ARdesk group (for example, UTILIDAD). It needs sjasmplus
 # (https://github.com/z00m128/sjasmplus).
 cd "$(dirname "$0")"
-sjasmplus --nologo --inc=../INCLUDE --raw=PROGRAM.ARP --lst=PROGRAM.LST PROGRAM.ASM
+sjasmplus --nologo --inc=../INCLUDE --raw=PROGRAM.ARP --lst=PROGRAM.LST PROGRAM.ASM || { rm -f PROGRAM.ARP; exit 1; }

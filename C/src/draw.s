@@ -5,7 +5,7 @@
 
         .module ar_draw
         .include "ar.inc"
-        .globl  _ar_result
+        .globl  _ar_result, _ar_can_draw
 
         .area   _CODE
 _AR_Draw::
@@ -14,5 +14,8 @@ _AR_Draw::
         push    hl
         push    bc
 _ar_draw::                              ; HL = la lista
+        call    _ar_can_draw
+        jr      NZ, 1$                  ; (AR_ERR_SERVICE: otra ventana, encima)
         CTL     CTL_DIBUJA
+1$:
         jp      _ar_result

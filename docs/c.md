@@ -2,50 +2,42 @@
 
 [ARdesk SDK](../README.md) · [Español](c.es.md)
 
-The library for writing ARdesk programs in C with the SDCC compiler: how to start, every function and the rules.
-
-To start from scratch, the course [Programa para ARdesk en C](http://msxclub.es/cursos/c-ardesk), at msxclub.es (in Spanish).
+The library for making ARdesk programs in C, with the SDCC compiler: every function, its limits and its rules.
 
 ## Chapters
 
 1. [Programming ARdesk in C](#intro)
-2. [The first program](#primero)
+2. [Compiling a program](#primero)
 3. [The program](#programa)
-4. [The windows](#ventanas)
-5. [The events](#eventos)
-6. [The menus](#menus)
-7. [The controls](#controles)
-8. [Lists and tabs](#listas)
-9. [Alerts and dialogs](#avisos)
-10. [Drawing](#dibujar)
-11. [The pictures](#imagenes)
-12. [The files](#ficheros)
-13. [Clipboard, printer and memory](#datos)
-14. [One program for both versions](#dos-versiones)
-15. [Only on ARdesk HD](#solo-hd)
-16. [With other libraries](#otras)
-17. [Rules and limits](#normas)
+4. [The window and its functions](#ventanas)
+5. [The menus](#menus)
+6. [The controls](#controles)
+7. [Lists and tabs](#listas)
+8. [Alerts and dialogs](#avisos)
+9. [The program in other languages](#idiomas)
+10. [Undo and redo](#deshacer)
+11. [Drawing](#dibujar)
+12. [The pictures](#imagenes)
+13. [The files](#ficheros)
+14. [Printing](#imprimir)
+15. [Clipboard, sound and memory](#datos)
+16. [The network](#red)
+17. [One program for both versions](#dos-versiones)
+18. [Only on ARdesk HD](#solo-hd)
+19. [With other libraries](#otras)
+20. [Rules and limits](#normas)
 
 <a id="intro"></a>
 
 ## Programming ARdesk in C
 
-This manual describes the ARdesk C library: windows, menus, controls, lists, alerts, drawing, files, clipboard, printer and memory. It is intended for people who can program in C; no knowledge of Z80 assembly language or of the system calls is needed.
+This manual describes the ARdesk C library: windows, menus, controls, lists, alerts, drawing, files, clipboard, printer, sound, network and memory. It is intended for people who can program in C; no knowledge of Z80 assembly language or of the system calls is needed.
 
-A program made with the library is a single .ARP file that works on both versions of ARdesk:
+The program describes its window and has a function for each thing: drawing, a click, a menu option. The library opens the window, attends to the user and calls each function when it is its turn.
 
-| Version | Screen | Colours |
-|---|---|---|
-| **ARdesk** (the classic one) | MSX2, 512 x 212 dots | 4 (16 with a V9968 or V9990) |
-| **ARdesk HD** | V9990, 640 x 480 dots | 16 |
+Read [Programming: getting started](start.md) first: what an ARdesk program is, what is needed, the first program, the rules and the licence.
 
-<a id="necesita"></a>
-
-### What is needed
-
-- **SDCC**, the C compiler, version 3.6.0 or later: [https://sdcc.sourceforge.net](https://sdcc.sourceforge.net). The library has been tested with versions 3.6.0 and 4.6.0. Its programs (`sdcc`, `makebin`) must be in the PATH.
-- **The ARdesk programming kit**, `ARDESK-PROG.ZIP`. The library is in its `C` folder.
-- **ARdesk 2.0 or later**, on an MSX or an emulator, to try the program.
+A program made with the library works on ARdesk and on ARdesk HD with the same .ARP file (see [One program for both versions](#dos-versiones)).
 
 <a id="carpeta"></a>
 
@@ -66,35 +58,9 @@ A program made with the library is a single .ARP file that works on both version
 
 Every name in the library starts with `AR_` (the internal ones, with `_ar_`), so that they do not clash with those of the program or of other libraries.
 
-<a id="licencia"></a>
-
-### The licence
-
-The library and its examples are under the MIT licence (`LICENSE-PROG.TXT`). The programs made with it belong to their author, free or commercial.
-
 <a id="primero"></a>
 
-## The first program
-
-<a id="compilar"></a>
-
-### Compiling the example
-
-On Windows, double-click `compile.bat`, inside `examples\hello`. On Linux and Mac, run `sh compile.sh` in the same folder. The result is `HELLO.ARP`. If there is an error, see [If something fails](#fallos).
-
-To put it on the MSX:
-
-1. Copy `HELLO.ARP` into the folder of an ARdesk group: `APLICAC`, `UTILIDAD`, `INTERNET` or `JUEGOS`. The file name has 8 letters at most.
-2. Open that group. The program appears with its name and its icon.
-3. Open it with a double click.
-
-![The hello example on ARdesk](img/hello.png)
-
-*The hello example on ARdesk*
-
-![The same file on ARdesk HD](img/hellohd.png)
-
-*The same file on ARdesk HD*
+## Compiling a program
 
 <a id="minimo"></a>
 
@@ -105,58 +71,43 @@ To put it on the MSX:
 
 AR_PROGRAM("My program", AR_CLASSIC + AR_HD);
 
-static const AR_Window window = {
-    AR_CENTER, AR_CENTER, 240, 80, "My program", AR_W_MOVE
-};
-
 static void draw(void)
 {
     AR_DrawText(16, 16, "Hello");
 }
 
+static const AR_Window window = {
+    .title = "My program",
+    .width = 240,
+    .height = 80,
+    .draw = draw
+};
+
 void main(void)
 {
-    AR_Event ev;
-
-    if (!AR_OpenWindow(&window))
-        return;
-    draw();
-    for (;;) {
-        switch (AR_NextEvent(&ev)) {
-        case AR_EV_DRAW:
-        case AR_EV_RESIZE:
-            draw();
-            break;
-        case AR_EV_CLOSE:
-            return;
-        }
-    }
+    AR_Run(&window);
 }
 ```
 
 - `AR_PROGRAM` sets the name of the program and the versions of ARdesk it is for.
-- `main` starts with ARdesk's screen already open. Returning from `main` goes back to the desktop.
-- `AR_OpenWindow` opens the window. If it cannot, it returns 0.
-- `AR_NextEvent` waits until something happens and tells what it was: a key, a click, a menu option, a request to draw again.
+- `window` describes the window: its title, its size and the functions of the program. It does not have what is left out.
+- `draw` draws the inside of the window. ARdesk calls it whenever it is needed: when the window opens, or when another one stops covering it.
+- `AR_Run` opens the window and attends to the user until it is closed. Returning from `main` goes back to the desktop.
 
-ARdesk takes care of the mouse, the menus, the window frames and the scroll bars. The program only draws the inside of its window, and must be able to repeat that drawing whenever ARdesk asks for it.
-
-To try it, save it as `myprog.c` in the `C` folder, open the command line there and compile it with `arcc.bat MYPROG.ARP myprog.c` (Windows) or `sh arcc.sh MYPROG.ARP myprog.c` (Linux and Mac). Then copy `MYPROG.ARP` to the MSX.
+The window is closed with its close box or with ESC. To put it on ARdesk, see [Putting it on ARdesk](start.md#poner).
 
 <a id="nuevo"></a>
 
-### Making a new program
+### From the command line
 
-1. Copy the `examples\hello` folder under another name, next to `hello`.
-2. In `compile.bat` (or `compile.sh`), change `HELLO.ARP` and `hello.c` to the names of the new program.
-3. Change the name in `AR_PROGRAM` (12 letters at most) and draw the icon (see [The icon](#icono)).
-
-To compile from the command line, in the `C` folder:
+In the `C` folder:
 
 ```
 arcc.bat MYPROG.ARP one.c two.c
 sh arcc.sh MYPROG.ARP one.c two.c
 ```
+
+`arcc.bat` is for Windows and `arcc.sh`, for Linux and Mac. The most common errors are in [If something fails](#fallos).
 
 - The first name is that of the program; after it come its `.c` files and, if there are any, other libraries (`.rel` or `.lib`).
 - The `SDCC_FLAGS` variable adds options when compiling (for example, `-Ifolder` or `--opt-code-size`), and `SDCC_LINK`, when linking.
@@ -166,7 +117,7 @@ Only the functions of the library that are used go into the program.
 
 <a id="tasks"></a>
 
-### The second example
+### The tasks example
 
 `examples\tasks` is a complete program, a to-do list: menus, a field to write in, a list with check boxes, open and save, the clipboard and the printer. It is compiled in the same way as `hello`.
 
@@ -176,7 +127,7 @@ Only the functions of the library that are used go into the program.
 
 <a id="puzzle"></a>
 
-### The third example
+### The puzzle example
 
 `examples\puzzle` is a puzzle with a picture: the one of the program, or a file that the user chooses. It shows how to keep a picture, how to draw its parts and how to choose the size of the window in each version.
 
@@ -200,14 +151,17 @@ Only the functions of the library that are used go into the program.
 | `AR_HD` | Also for ARdesk HD |
 | `AR_NETWORK` | It needs the network |
 | `AR_FULLSCREEN` | It takes over the whole screen |
+| `AR_NO_V9990` | It does not work on the screen of a V9990: with one, ARdesk does not show it in its group |
 
-Without `AR_FULLSCREEN`, the program is one more window on the desktop. This is recommended: it opens faster and, by clicking outside its window, the user goes back to the desktop without closing it.
+Without `AR_FULLSCREEN`, the program is one more window on the desktop. This is recommended (see [Window or full screen](start.md#ventana-pantalla)).
+
+> **Note:** A program that draws only with the library works with every card: do not give it `AR_NO_V9990`. It is for one that writes by itself in the video memory of the V9938.
 
 <a id="icono"></a>
 
 ### The icon
 
-The icon has 20 rows of 32 dots. It is drawn in the source, with the dots in groups of 4: `_` transparent, `X` black, `O` white and `G` grey. Without it, the program appears with the general icon.
+The icon is drawn in the source, with 20 rows of `AR_ROW` and the dots in groups of 4. The letters for each colour are in [The icon](start.md#icono). Without it, the program appears with the general icon.
 
 ```
 #include "ardesk_icon.h"
@@ -219,8 +173,6 @@ AR_ICON = {
     /* ... up to 20 rows */
 };
 ```
-
-ARdesk HD uses its general icon for these programs.
 
 <a id="cabecera"></a>
 
@@ -273,12 +225,28 @@ For ARdesk to open the files of a type with the program, add a line to `ASOCIA.T
 TSK C:\TASKS\TASKS.ARP
 ```
 
+<a id="siguiente"></a>
+
+### Opening another program at the end
+
+`AR_OpenNext` tells which program ARdesk opens when this one ends, and the file it gives it:
+
+```
+static void edit_notes(void)
+{
+    if (!AR_OpenNext("APLICAC\\AREDIT.ARP", notes_path))
+        AR_Quit();
+}
+```
+
+The program is given with its folder, starting from ARdesk's; the file, with its complete path, or 0 if there is none. 79 letters at most; with a file, 78 between the two. `AR_ERR_NAME`: they do not fit.
+
 <a id="memoria"></a>
 
 ### The memory
 
 - The program and its variables take from 0100h to BFFFh: a little less than 48 KB. If it does not fit, an alert is shown when opening it and the desktop comes back.
-- The variables start as 0 or with the value they are given, as in any C program.
+- The variables are initialized: to 0 or with their value.
 - **The stack is small** (it is the system's, which uses it too). Arrays and long texts are declared `static` or outside the functions, not inside them.
 - Do not use `malloc`: use fixed arrays or a block (see [Big data: the blocks](#bloques)).
 
@@ -300,6 +268,9 @@ The functions that "return an error" give 0 (`AR_OK`) if everything went well, o
 | 7 | `AR_ERR_DISK` | No disk, write protected... |
 | 8 | `AR_ERR_EXISTS` | It already exists |
 | 9 | `AR_ERR_NAME` | The name, the path or the drive is not valid |
+| 10 | `AR_ERR_NET` | There is no network |
+| 11 | `AR_ERR_HOST` | The other computer does not answer |
+| 12 | `AR_ERR_CLOSED` | The connection is closed |
 
 <a id="textos"></a>
 
@@ -323,9 +294,13 @@ The MSX does not have the other accented capital letters: they are written witho
 | Function | What it does |
 |---|---|
 | `unsigned char AR_IsHD(void)` | 1 on ARdesk HD, 0 on ARdesk |
-| `unsigned char AR_GetVersion(void)` | The version of the system: 8, ARdesk 2.0; 9, ARdesk 2.1 |
+| `unsigned char AR_GetVersion(void)` | The version of the system: 8, ARdesk 2.0; 9 or more, ARdesk shows the errors of `AR_ChooseFile`. It does not tell whether a program can be minimized |
 | `unsigned char AR_GetLanguage(void)` | The language chosen: 0 Spanish, 1 English, 2 Galician, 3 Basque, 4 German, 5 Dutch, 6 Catalan, 7 French, 8 Portuguese |
-| `void AR_Exit(void)` | Goes back to ARdesk from anywhere in the program. It does not return |
+| `void AR_GetTime(AR_Time *time)` | The date and the time of the MSX |
+| `unsigned char AR_OpenNext(const char *program, const char *file)` | The program that is opened when this one ends. It returns an error |
+| `void AR_Exit(void)` | Goes back to ARdesk at once, from anywhere in the program. It does not return. The usual way is `AR_Quit` |
+
+`AR_Time` has `year`, `month`, `day`, `weekday` (from 0, Sunday, to 6, Saturday), `hour`, `minute` and `second`.
 
 The variable `AR_screen` has the measures of the screen:
 
@@ -343,55 +318,167 @@ The variable `AR_screen` has the measures of the screen:
 
 <a id="ventanas"></a>
 
-## The windows
+## The window and its functions
 
 <a id="describir"></a>
 
 ### Describing a window
 
 ```
-#define ID_NEW   1
-#define ID_QUIT  2
+static unsigned char points;
+
+static void draw_points(void)
+{
+    static char text[] = "Points: 0";
+
+    text[8] = '0' + points % 10;
+    AR_DrawText(16, 16, text);
+}
+
+static void add_point(void)
+{
+    points++;
+    AR_Redraw();                    /* draw again, now */
+}
 
 static const AR_Button buttons[] = {
-    { "New", ID_NEW },
-    { "Quit", ID_QUIT },
+    { "Add", add_point },
+    { "Quit", AR_Quit },
     { 0, 0 }                        /* the end */
 };
 
-static const AR_Window window = {
-    AR_CENTER, AR_CENTER,           /* x, y */
-    320, 130,                       /* width and height, with the frame */
-    "My window",
-    AR_W_BUTTONS + AR_W_STATUS + AR_W_MOVE,
-    buttons
+static const AR_Window points_window = {
+    .title = "Points",
+    .width = 240,
+    .height = 100,
+    .draw = draw_points,
+    .click = add_point,
+    .buttons = buttons,
+    .status = "Click inside the window"
 };
 ```
 
+Each field is written with its name, in any order. Those left out are 0: the window does not have that part, or does not attend to that.
+
 | Field | Contents |
 |---|---|
-| `x`, `y` | The corner, in dots of the screen. `AR_CENTER`: in the middle. x is a multiple of 8 |
+| `title` | The title |
 | `width`, `height` | The width and height of the whole window. The width is a multiple of 8 |
-| `title` | The title; 0, none |
-| `parts` | The parts, added together (the next table) |
-| `buttons` | The buttons; 0, none |
+| `x`, `y` | The corner, in dots of the screen. 0 or left out: in the middle. `AR_EDGE`: at the edge. x is a multiple of 8 |
+| `buttons` | A row of buttons under the title, each one with its function |
+| `menus` | The menus: see [The menus](#menus) |
+| `form` | The controls: see [The controls](#controles) |
+| `list`, `tabs` | A list and some tabs: see [Lists and tabs](#listas) |
+| `status` | The status line, at the bottom. `""`: empty |
+| `parts` | Other parts, added together (below) |
+| `background` | The colour of the background. 0: that of the windows. `AR_NO_BACKGROUND`: it is not filled, and `draw` draws all of it |
 | `min_width`, `min_height` | The smallest size, if it can be resized |
-| `v_total`, `v_view`, `v_pos` | The vertical bar: the total, what is seen and the position |
+| `v_total`, `v_view`, `v_pos` | The vertical bar: see [The scroll bars](#barras) |
 | `h_total`, `h_view`, `h_pos` | The horizontal bar, in the same way |
 
-The fields at the end that are not used can be left out.
+And its functions, all of the form `void name(void)` (the type `AR_Function`):
+
+| Field | When it is called | What is in `AR_event` |
+|---|---|---|
+| `draw` | The inside has to be drawn. The background is already filled; the controls, the lists and the tabs are drawn by themselves, afterwards |  |
+| `click` | The left button of the mouse, outside the controls | `x`, `y`, from the inside of the window; `screen_x`, `screen_y`, on the screen |
+| `right_click` | The right button, anywhere inside | The same |
+| `key` | A key that is not for a field or a menu | `code`: see [The keys](#teclas) |
+| `frame` | A frame of the screen has passed (1/50 or 1/60 of a second) and there is nothing else to attend to: to animate |  |
+| `scroll` | The user has moved a scroll bar | `code`: 0 vertical, 1 horizontal; `value`: the new position |
+| `close` | The user wants to close the window: see [Closing the window and ending](#cerrar) |  |
+| `restore` | A program with `AR_FULLSCREEN` comes back from being minimized: see [Minimizing](#minimizar) |  |
+
+`AR_event` is a variable of the library (of the type `AR_Event`) that tells what has happened. Read it in the function that ARdesk has just called.
+
+The parts for `parts`:
 
 | Part | Meaning |
 |---|---|
-| `AR_W_BUTTONS` | A row of buttons under the title |
-| `AR_W_STATUS` | A status line, at the bottom |
 | `AR_W_VSCROLL`, `AR_W_HSCROLL` | The scroll bars |
-| `AR_W_MOVE` | It can be moved |
-| `AR_W_RESIZE` | It can be resized |
-| `AR_W_MENUS` | A menu bar |
+| `AR_W_RESIZE` | The user can resize it |
+| `AR_W_FIXED` | The user cannot move it |
 | `AR_W_NO_FRAME` | Without a frame |
+| `AR_W_BUTTONS`, `AR_W_STATUS`, `AR_W_MENUS` | The room for the buttons, the status line or the menus, if they are added after opening it. With `buttons`, `status` or `menus` they are not needed |
 
-> **Note:** The title, the buttons and the other texts stay in the memory of the program: they cannot be erased or reused while the window is open. To change them, use `AR_SetTitle` and `AR_SetButtons`.
+> **Note:** The window, its texts and its arrays stay in the memory of the program and are read each time: declare them outside the functions, or `static`. If the window is not `const`, the program can change it while it is open (another function, another form) and call `AR_Redraw`.
+
+<a id="redibujar"></a>
+
+### Drawing when it is needed
+
+- The function `draw` always draws the whole inside, with the data that the program has at that moment. ARdesk cuts what is not seen.
+- When the data change, call `AR_Redraw`: it fills the background, calls `draw` and draws the controls, at once. If the window has another one on top, it is drawn as soon as it is its turn. Inside the `draw` function itself it does nothing.
+- If only a small part changes, that part can be drawn directly, from any function.
+- With `AR_W_RESIZE` and no scroll bars, the resize box is inside the window: do not draw in the 16 x 16 dots at the bottom right.
+- `AR_inside` (of the type `AR_Rect`) has the measures of the inside of the window: `width` and `height`, what there is to draw in, and `x` and `y`, where it is on the screen. It is up to date whenever the window is the top one, also when the user changes the size.
+- Inside `draw`, only draw: do not open windows or alerts, and do not call `AR_Update`, `AR_Working` or `AR_WaitKey`.
+
+<a id="cerrar"></a>
+
+### Closing the window and ending
+
+Without a `close` function, the close box and ESC close the window. With it, the program decides: it can ask first, with `AR_AskSave` (see [Alerts and dialogs](#avisos)).
+
+```
+static void ask_and_quit(void)          /* .close, and the Quit option */
+{
+    if (changed)
+        switch (AR_AskSave("NOTES.TXT")) {
+        case AR_SAVE:
+            if (!save_document())
+                return;                 /* it has not been saved: go on */
+            break;
+        case AR_CANCEL:
+            return;
+        }
+    AR_Quit();
+}
+```
+
+- `AR_Quit` ends the program when the function that calls it is over. It can be put directly in a button or a menu.
+- The program also ends when the user closes the first window, if it has no `close` function, and when the last one is closed.
+- With a `key` function, ESC goes to it and does not close the window.
+
+<a id="minimizar"></a>
+
+### Minimizing
+
+A program can be minimized since ARdesk 2.1, in the classic version (see [Minimizing](start.md#minimizar)). Meanwhile it does not run.
+
+- **A program in a window** (without `AR_FULLSCREEN`) does not have to do anything: it comes back as it was.
+- **A program with `AR_FULLSCREEN`** loses the pictures it keeps (see [The pictures](#imagenes)). If it uses them, it makes them again in the `restore` function of the window. The library puts back the menus and the windows, and then calls `draw`.
+
+```
+static unsigned char map;
+
+static void make_map(void)
+{
+    map = AR_NewPicture(256, 160);
+    if (map == AR_FAILED)
+        return;
+    AR_DrawInto(map);
+    AR_FillRect(AR_WHITE, 0, 0, 256, 160);
+    AR_FillEllipse(AR_DARK_GRAY, 128, 80, 100, 50);
+    AR_DrawInto(AR_THE_WINDOW);
+}
+
+static void draw_map(void)
+{
+    if (map != AR_FAILED)
+        AR_DrawPicture(map, 0, 0, 16, 8, 256, 160);
+}
+
+static const AR_Window map_window = {
+    .title = "Map", .width = 496, .height = 190,
+    .draw = draw_map,
+    .restore = make_map                 /* the same one as at the start */
+};
+```
+
+In `restore` there is no need to free the pictures: ask for them again with `AR_NewPicture`. It may run inside `AR_Working`, `AR_Update` or `AR_WaitKey`. If the program has several windows open, that of each one is called.
+
+On ARdesk 2.0 and on ARdesk HD there is no minimizing and `restore` does not run: the same program is good for all of them.
 
 <a id="fun-ventanas"></a>
 
@@ -399,14 +486,18 @@ The fields at the end that are not used can be left out.
 
 | Function | What it does |
 |---|---|
-| `unsigned char AR_OpenWindow(const AR_Window *window)` | Opens the window and returns its number, from 1 to 8. 0: it could not be opened (`AR_error`) |
-| `unsigned char AR_CloseWindow(unsigned char window)` | Closes it. It returns an error |
-| `unsigned char AR_RedrawWindow(unsigned char window)` | Asks to draw it again: `AR_EV_DRAW` comes. 0: the whole screen |
+| `unsigned char AR_Run(const AR_Window *window)` | Opens the window and attends to the user until the program ends. 0: with those that are already open. It returns an error if it could not be opened |
+| `void AR_Quit(void)` | Ends the program, when the function that calls it is over |
+| `void AR_Redraw(void)` | Draws the inside of the window again, now |
+| `unsigned char AR_OpenWindow(const AR_Window *window)` | Opens another window, on top, with its own functions. It returns its number, from 1 to 8. 0: it could not be opened (`AR_error`) |
+| `unsigned char AR_CloseWindow(unsigned char window)` | Closes it. It returns an error. If it was the only one, the program ends, unless the same function opens another |
+| `unsigned char AR_RedrawWindow(unsigned char window)` | Asks to draw another window, when it is its turn. 0: the whole screen |
 | `unsigned char AR_SetTitle(unsigned char window, const char *title)` | Changes the title |
 | `unsigned char AR_SetButtons(unsigned char window, const AR_Button *buttons)` | Changes the buttons. 0: none |
-| `unsigned char AR_SetStatus(const char *text)` | Writes the status line of the top window. 0: empty. The text is not copied: it has to be `static` or outside the functions |
+| `unsigned char AR_SetStatus(const char *text)` | Changes the status line. 0: empty. The text is not copied: it has to be `static` or outside the functions |
 | `unsigned char AR_SetScroll(unsigned char window, const AR_Scroll *scroll)` | Changes the scroll bars |
-| `unsigned char AR_GetInside(AR_Rect *rect)` | The inside of the top window: `x` and `y`, on the screen, and `width` and `height`, what there is to draw in |
+
+In `AR_CloseWindow`, `AR_SetTitle`, `AR_SetButtons`, `AR_SetMenus` and `AR_SetScroll`, window 0 is the one whose function is running, also after opening another one. Use these functions, `AR_SetStatus` and `AR_Redraw` with the window already open: from its functions, not before `AR_Run`.
 
 The windows of the program are closed when it ends.
 
@@ -414,48 +505,55 @@ The windows of the program are closed when it ends.
 
 ### The scroll bars
 
-The program tells how much there is in total, how much is seen and the position, in the unit it prefers (rows, for example). When the user moves the bar, `AR_EV_SCROLL` comes with the new position in `value`, and the program draws from there.
+The program tells how much there is in total, how much is seen and the position, in the unit it prefers (rows, for example). When the user moves the bar, the `scroll` function gets the new position:
+
+```
+static unsigned int first;              /* the first row that is seen */
+
+static void draw_rows(void)
+{
+    static char row[] = "Line 00";
+    unsigned int n;
+
+    for (n = first; n != first + 10; n++) {
+        row[5] = '0' + n / 10;
+        row[6] = '0' + n % 10;
+        AR_DrawText(8, (n - first) * AR_screen.char_height, row);
+    }
+}
+
+static void move_rows(void)
+{
+    first = AR_event.value;
+    AR_Redraw();
+}
+
+static const AR_Window rows_window = {
+    .title = "Rows", .width = 160, .height = 180,
+    .draw = draw_rows,
+    .scroll = move_rows,
+    .parts = AR_W_VSCROLL,
+    .v_total = 100,                     /* the rows there are */
+    .v_view = 10                        /* those that are seen */
+};
+```
+
+If what there is changes, give the new measures:
 
 ```
     static AR_Scroll scroll;
 
-    scroll.v_total = rows;          /* the rows there are */
-    scroll.v_view = 10;             /* those that fit */
-    scroll.v_pos = first;           /* the first one seen */
-    AR_SetScroll(win, &scroll);
+    scroll.v_total = rows;
+    scroll.v_view = 10;
+    scroll.v_pos = first;
+    AR_SetScroll(0, &scroll);
 ```
-
-<a id="eventos"></a>
-
-## The events
-
-`AR_NextEvent` waits for the next event, leaves it in an `AR_Event` and returns its type. `AR_PollEvent` does the same without waiting: if there is nothing, it gives `AR_EV_NONE`.
-
-| Event | When | What it brings |
-|---|---|---|
-| `AR_EV_NONE` | Nothing has happened (`AR_PollEvent`), or a control has already used it |  |
-| `AR_EV_KEY` | A key | `code` |
-| `AR_EV_CLICK` | The left button of the mouse | `x`, `y`, `screen_x`, `screen_y`, `window` |
-| `AR_EV_RIGHT_CLICK` | The right button | The same |
-| `AR_EV_FRAME` | A frame of the screen has passed (1/50 or 1/60 of a second) with nothing else: to animate |  |
-| `AR_EV_MENU` | A menu option | `value`, its number |
-| `AR_EV_MENU_NONE` | A menu closed without choosing |  |
-| `AR_EV_BUTTON` | A button of the window | `value`, its number |
-| `AR_EV_CLOSE` | The close box | `window` |
-| `AR_EV_SCROLL` | A scroll bar | `code`: 0 vertical, 1 horizontal; `value`: the position |
-| `AR_EV_RESIZE` | The window, moved or with another size | `window` |
-| `AR_EV_DRAW` | The inside has to be drawn: it is blank | `window` |
-| `AR_EV_STATUS` | Reserved: not used |  |
-
-- With `AR_EV_DRAW` and `AR_EV_RESIZE`, **the whole inside is drawn**, the status line too. ARdesk cuts it to what is needed.
-- `x` and `y` are counted from the corner of the inside of the window, as when drawing; `screen_x` and `screen_y`, from that of the screen.
-- `AR_EV_CLOSE` does not close anything: the program decides, and it can ask first if there are unsaved changes.
 
 <a id="teclas"></a>
 
 ### The keys
 
-`code` is the letter, or one of these values:
+In the `key` function, `AR_event.code` is the letter, or one of these values:
 
 | Name | Key | Name | Key |
 |---|---|---|---|
@@ -465,7 +563,23 @@ The program tells how much there is in total, how much is seen and the position,
 | `AR_KEY_UP` | Cursor up | `AR_KEY_DOWN` | Cursor down |
 | `AR_KEY_LEFT` | Cursor left | `AR_KEY_RIGHT` | Cursor right |
 
-- CTRL and a letter are checked with `AR_CTRL`: `case AR_CTRL('S'):`.
+```
+static int px = 40, py = 40;
+
+static void move_point(void)            /* .key */
+{
+    switch (AR_event.code) {
+    case AR_KEY_LEFT:   px -= 4; break;
+    case AR_KEY_RIGHT:  px += 4; break;
+    case AR_CTRL('E'):  px = 40; break;     /* CTRL+E */
+    case AR_KEY_ESC:    AR_Quit(); break;
+    }
+    AR_Redraw();
+}
+```
+
+- The library attends to the shortcuts of the menus (`^S`): they do not reach `key`.
+- In a window with controls, TAB, that goes to the next one, and RETURN when there is an `AR_CTL_DEFAULT` button, that presses it, do not reach it either.
 - Without a mouse, the cursor keys with CTRL move the pointer, and SELECT is the click. The cursor keys on their own reach the program.
 - The keys F1 to F10 write their text, letter by letter: they do not come as a key.
 
@@ -475,92 +589,194 @@ The program tells how much there is in total, how much is seen and the position,
 
 | Function | What it does |
 |---|---|
-| `unsigned char AR_NextEvent(AR_Event *event)` | Waits for the next event and returns its type |
-| `unsigned char AR_PollEvent(AR_Event *event)` | The same, without waiting |
 | `unsigned char AR_GetMouse(AR_Mouse *mouse)` | The mouse at this moment: `buttons` (1 left, 2 right, added together) and `x`, `y`, from the inside of the window. It returns the buttons |
 | `unsigned char AR_GetModifiers(void)` | What is held down, added together: 1 SHIFT, 2 CTRL, 4 GRAPH, 16 CODE |
 
 To follow the mouse while its button is held down:
 
 ```
+static void paint(void)                 /* .click */
+{
     AR_Mouse m;
 
-    while (AR_GetMouse(&m) & 1) {
-        AR_FillRect(AR_BLACK, m.x, m.y, 2, 2);
-        AR_PollEvent(&ev);
-    }
+    while (AR_GetMouse(&m) & 1)
+        AR_FillRect(AR_BLACK, m.x, m.y, 4, 2);
+}
 ```
 
-What comes to `ev` meanwhile does not come again: if it is `AR_EV_DRAW` or `AR_EV_RESIZE`, the program has to draw the window at the end.
+<a id="cada"></a>
+
+### From time to time
+
+`AR_Every` calls a function every so many tenths of a second, while the user is not doing anything else:
+
+```
+static AR_Time now;
+
+static void draw_clock(void)
+{
+    static char text[] = "00:00:00";
+
+    AR_GetTime(&now);
+    text[0] = '0' + now.hour / 10;
+    text[1] = '0' + now.hour % 10;
+    text[3] = '0' + now.minute / 10;
+    text[4] = '0' + now.minute % 10;
+    text[6] = '0' + now.second / 10;
+    text[7] = '0' + now.second % 10;
+    AR_DrawText(16, 16, text);
+}
+
+static const AR_Window clock_window = {
+    .title = "Clock", .width = 120, .height = 60, .draw = draw_clock
+};
+
+static void clock_program(void)
+{
+    AR_Every(10, draw_clock);           /* every second */
+    AR_Run(&clock_window);
+}
+```
+
+| Function | What it does |
+|---|---|
+| `unsigned char AR_Every(unsigned int tenths, AR_Function function)` | The function, every `tenths` tenths of a second (3000 at most). 0: not any more. Four functions at most; with more, `AR_ERR_MEMORY` |
+
+- The function belongs to the window from which `AR_Every` is called, or to the first one if there is none yet. When that window is closed, it is over.
+- With a menu open, or while the user moves a window, it waits.
+- For an animation, use the `frame` function of the window.
 
 <a id="largos"></a>
 
 ### Long work
 
-For long work, set the wait pointer with `AR_Wait(1)` and look at `AR_PollEvent` from time to time, so that it can be stopped with ESC. If the window had to be drawn meanwhile, ask for it again at the end:
+While a function of the program is running, ARdesk attends to nobody. In long work, call `AR_Working` from time to time: it draws what is needed and tells whether the user wants to stop.
 
 ```
-    unsigned char draw = 0;
+static unsigned int step;
 
-    AR_Wait(1);
-    for (i = 0; i != 1000; i++) {
-        work(i);
-        AR_PollEvent(&ev);
-        if (ev.type == AR_EV_DRAW || ev.type == AR_EV_RESIZE)
-            draw = 1;
-        if (ev.type == AR_EV_KEY && ev.code == AR_KEY_ESC)
+static void long_work(void)
+{
+    AR_Wait(1);                         /* the wait pointer */
+    for (step = 0; step != 1000; step++) {
+        work(step);
+        if (!AR_Working())              /* ESC, or the close box */
             break;
     }
     AR_Wait(0);
-    if (draw)
-        AR_RedrawWindow(win);       /* AR_EV_DRAW will come */
+}
 ```
+
+| Function | What it does |
+|---|---|
+| `unsigned char AR_Working(void)` | 1: go on. 0: the user has pressed ESC or the close box. After that it keeps giving 0 until the function is over. Anything else pressed meanwhile is lost |
+| `void AR_Wait(unsigned char on)` | The wait pointer: 1, on; 0, off. It also goes away by itself when the program waits for the user again |
+
+The function `draw` may run inside `AR_Working`: the data it draws have to be right at that moment.
+
+> **Note:** Do not call `AR_Working` with a file half written. While it attends, the user can minimize the program or go back to the desktop, and the file is left unfinished. The same goes for `AR_Update`, `AR_WaitKey` and the functions of [Alerts and dialogs](#avisos). Write the whole file and close it first; to show that the program is working, `AR_Wait(1)`.
+
+<a id="juegos"></a>
+
+### A program with its own loop
+
+A game can run the loop itself. Open the window with `AR_OpenWindow` and call `AR_Update` each time round:
+
+```
+static void game(void)
+{
+    if (!AR_OpenWindow(&points_window))
+        return;
+    while (AR_Update())
+        move_all();
+}
+```
+
+| Function | What it does |
+|---|---|
+| `unsigned char AR_Update(void)` | Attends to what has happened, without waiting, and calls the functions of the window. 0: the program has to end |
+| `unsigned char AR_WaitKey(void)` | The same, until a key is pressed that is not for a field, a menu or the `key` function of the window. It returns the key. 0: the program has to end |
+
+- Use `AR_WaitKey` in a window without a `key` function: with it, the keys belong to it.
+- With a menu open, or while the user moves a window, `AR_Update` does not return: the game is paused.
 
 <a id="menus"></a>
 
 ## The menus
 
-The window needs the part `AR_W_MENUS`. Only one window at a time can have menus.
+Each option of a menu has its function:
 
 ```
 static const AR_MenuItem file_items[] = {
-    { "Open...", "^O", ID_OPEN, 0 },
-    { "Save", "^S", ID_SAVE, AR_SWITCH(0) },
+    { "Open...", "^O", open_file, 0 },
+    { "Save", "^S", save_file, AR_SWITCH(0) },
     AR_MENU_LINE,
-    { "Quit", 0, ID_QUIT, 0 },
+    { "Quit", 0, AR_Quit, 0 },
     AR_MENU_END
 };
 static const AR_Menu menus[] = {
     { "File", file_items },
     { 0, 0 }
 };
+
+static const AR_Window menu_window = {
+    .title = "With menus", .width = 240, .height = 100,
+    .menus = menus
+};
 ```
 
-```
-    AR_SetMenus(win, menus);
-```
-
-- Each option has its text, the shortcut shown at the right, a number and a switch.
-- The shortcut is only a text: the key comes as `AR_EV_KEY` and the program attends to it.
-- When an option is chosen, `AR_EV_MENU` comes with its number in `value`. The number cannot be 0xFFFE.
+- Each option has its text, its shortcut (0, none), its function and its switch (0, it can always be chosen).
+- The shortcut is shown at the right. With `"^S"`, CTRL+S chooses the option: nothing else is needed.
 - `AR_MENU_LINE` is a line and `AR_MENU_END`, the end.
-- At most, 8 menus of 14 options.
+- At most, 8 menus of 14 options. Only one window at a time can have menus.
 
 <a id="interruptores"></a>
 
 ### Options turned off and checked
 
-There are 16 switches, from 0 to 15. An option with `AR_SWITCH(n)` follows the state of switch n; with a 0 it can always be chosen. At the start, all of them are `AR_ON`.
+There are 16 switches, from 0 to 15. An option with `AR_SWITCH(n)` follows the state of switch n. At the start, all of them are `AR_ON`.
 
 | State | The option |
 |---|---|
-| `AR_OFF` | In grey: it cannot be chosen |
+| `AR_OFF` | In grey: it cannot be chosen, not even with its shortcut |
 | `AR_ON` | Normal |
 | `AR_CHECKED` | With a mark in front |
 
 ```
     AR_SetSwitch(0, AR_OFF);        /* Save, in grey */
 ```
+
+<a id="menu-edicion"></a>
+
+### The Edit menu
+
+The library has the Edit menu already made, in the user's language: Undo, Redo, Cut, Copy and Paste, with `^Z`, `^Y`, `^X`, `^C` and `^V`. It is added with `AR_EDIT_MENU`, and the one of the right button, with `AR_EditMenu`:
+
+```
+static char note[41];
+static AR_Field note_field = { note, 40 };
+static AR_Control note_form[] = {
+    AR_FORM,
+    AR_CTL_FIELD(16, 16, 200, &note_field, 0),
+    AR_FORM_END
+};
+static const AR_Menu edit_menus[] = {
+    { "File", file_items },
+    AR_EDIT_MENU,
+    { 0, 0 }
+};
+
+static const AR_Window note_window = {
+    .title = "Note", .width = 240, .height = 100,
+    .menus = edit_menus,
+    .form = note_form,
+    .right_click = AR_EditMenu
+};
+```
+
+- Cut and Copy take the whole text of the field that gets the keys; Paste writes at its cursor the first line of what was copied, as much as fits.
+- Undo and Redo need `AR_KeepForUndo`: see [Undo and redo](#deshacer). What is written in a field is not undone.
+- A program that copies and pastes something else makes its own menu, with the same keys.
 
 <a id="menu-lista"></a>
 
@@ -571,8 +787,13 @@ A list of options that changes while the program runs, such as the latest docume
 ```
 static AR_MENU_ENTRIES(recent, 4) = { 0 };      /* 4 at most */
 
+static void open_recent(void)
+{
+    chosen = AR_event.code;                     /* the number of the one chosen */
+}
+
 static const AR_MenuItem recent_items[] = {
-    AR_MENU_LIST(recent, ID_RECENT),
+    AR_MENU_LIST(recent, open_recent),
     AR_MENU_END
 };
 ```
@@ -584,25 +805,25 @@ static const AR_MenuItem recent_items[] = {
     recent.count = 1;
 ```
 
-When one is chosen, `value` is the number of the list (`ID_RECENT`) and `code`, that of the option (`number`).
-
 <a id="fun-menus"></a>
 
 ### The functions
 
 | Function | What it does |
 |---|---|
-| `unsigned char AR_SetMenus(unsigned char window, const AR_Menu *menus)` | Puts the menus in the window. 0: takes them away |
-| `unsigned char AR_ContextMenu(const AR_MenuItem *items)` | Opens a menu next to the pointer: for `AR_EV_RIGHT_CLICK`. What is chosen comes as `AR_EV_MENU` |
+| `unsigned char AR_ContextMenu(const AR_MenuItem *items)` | Opens a menu next to the pointer: for the `right_click` function |
 | `void AR_SetSwitch(unsigned char n, unsigned char state)` | Changes a switch |
-
-In the programs that copy and paste, the menu of the right button has Cut, Copy, Paste, a line and Select all, with `^X`, `^C`, `^V` and `^A`.
+| `unsigned char AR_SetMenus(unsigned char window, const AR_Menu *menus)` | Changes the menus of the window. 0: takes them away |
+| `void AR_EditMenu(void)` | The Edit menu, next to the pointer |
+| `void AR_Cut(void)` | Cuts the text of the field |
+| `void AR_Copy(void)` | Copies it |
+| `void AR_Paste(void)` | Pastes |
 
 <a id="controles"></a>
 
 ## The controls
 
-A form is a group of controls, up to 16, in the top window: texts, buttons, check boxes, fields.
+A window can have up to 16 controls: texts, buttons, check boxes, fields. They go in an array that starts with `AR_FORM` and ends with `AR_FORM_END`:
 
 ![Controls, a list, tabs and two ellipses](img/controls.png)
 
@@ -613,41 +834,29 @@ static char user[21];
 static AR_Field user_field = { user, 20 };      /* 20 letters and the 0 */
 static unsigned char bold;
 
-#define C_USER  1
-#define C_BOLD  2
-#define C_OK    3
-
-static AR_FORM(form, 4) = { 4, C_USER, {
-    AR_CTL_LABEL(8, 8, "Name"),
-    AR_CTL_FIELD(72, 8, 160, &user_field),
-    AR_CTL_CHECK(72, 28, "Bold", &bold),
-    AR_CTL_BUTTON(72, 48, 0, "OK", AR_DEFAULT)
-} };
-
-static void draw_form(void)                     /* also with AR_EV_DRAW */
+static void accept(void)
 {
-    AR_FillRect(AR_C_WINDOW, 0, 0, 640, 480);
-    AR_DrawForm(&form);
+    AR_Message(user);
 }
+
+static AR_Control form[] = {
+    AR_FORM,
+    AR_CTL_LABEL(8, 8, "Name"),
+    AR_CTL_FIELD(72, 8, 160, &user_field, 0),
+    AR_CTL_CHECK(72, 32, "Bold", &bold, AR_Redraw),
+    AR_CTL_DEFAULT(72, 56, 0, "OK", accept),
+    AR_FORM_END
+};
+
+static const AR_Window form_window = {
+    .title = "Controls", .width = 280, .height = 120,
+    .form = form
+};
 ```
 
-The 4 is the number of controls, and `C_USER`, the one that gets the keys at the start (`AR_NONE`, none). The controls are numbered from 0. In the loop, each event is given to the form first:
+The last thing of each control is its function (0, none): it is called when the control is pressed or changes; in a field, with each key.
 
-```
-    AR_NextEvent(&ev);
-    switch (AR_FormEvent(&form, &ev)) {
-    case C_OK:
-        AR_Message(user);
-        break;
-    }
-    switch (ev.type) {              /* the other events */
-    case AR_EV_DRAW:
-        draw_form();
-        break;
-    }
-```
-
-`AR_FormEvent` returns the number of the control that has been pressed or changed, or `AR_NONE`. If the event was for the form, its type becomes `AR_EV_NONE`.
+The library draws them and attends to them. The controls are numbered from 1, by their order in the array: `form[1]` is the text "Name". If several share a function, `AR_event.value` tells which one it was.
 
 <a id="tipos"></a>
 
@@ -656,17 +865,17 @@ The 4 is the number of controls, and `C_USER`, the one that gets the keys at the
 | Control | What it is |
 |---|---|
 | `AR_CTL_LABEL(x, y, text)` | A text |
-| `AR_CTL_BUTTON(x, y, width, text, def)` | A button. Width 0: that of its text. `def`: `AR_DEFAULT`, the one pressed with RETURN; 0, the others |
-| `AR_CTL_CHECK(x, y, text, &value)` | A check box: the value is 0 or 1 |
-| `AR_CTL_RADIO(x, y, text, &value, n)` | An option of a group: those that share the value. This is number n |
-| `AR_CTL_FIELD(x, y, width, &field)` | A field to write in (an `AR_Field`) |
-| `AR_CTL_CHOICE(x, y, width, texts, &value, n)` | A list that drops down. `texts`: an array of n texts, 16 at most |
-| `AR_CTL_SEGMENTS(x, y, width, "One\0Two\0Three", &value, n)` | n buttons in a row, one of them selected. The width is that of each one, 255 at most |
+| `AR_CTL_BUTTON(x, y, width, text, function)` | A button. Width 0: that of its text |
+| `AR_CTL_DEFAULT(x, y, width, text, function)` | The button that is also pressed with RETURN: one at most |
+| `AR_CTL_CHECK(x, y, text, &value, function)` | A check box: the value is 0 or 1 |
+| `AR_CTL_RADIO(x, y, text, &value, n, function)` | An option of a group: those that share the value. This is number n |
+| `AR_CTL_FIELD(x, y, width, &field, function)` | A field to write in (an `AR_Field`) |
+| `AR_CTL_CHOICE(x, y, width, texts, &value, n, function)` | A list that drops down. `texts`: an array of n texts, 16 at most |
+| `AR_CTL_SEGMENTS(x, y, width, "One\0Two\0Three", &value, n, function)` | n buttons in a row, one of them selected. The width is that of each one, 255 at most |
 
 - The values are `unsigned char` variables of the program: the library changes them, and the program reads them.
 - x goes 4 by 4. Each control is `AR_screen.control_height` high.
 - In `AR_CTL_SEGMENTS`, if a text starts with a digit, close the quotes before it: `"1\0" "2\0" "3"`.
-- On ARdesk HD the controls are for a grey window: before drawing them, it is filled with `AR_C_WINDOW`, as in the example. On ARdesk that colour is white.
 
 <a id="campos"></a>
 
@@ -679,7 +888,7 @@ static char age[4];
 static AR_Field age_field = { age, 3, { 0 }, AR_DigitsOnly };
 ```
 
-The field gets the letters, BS, DEL and the left and right cursor keys. CTRL with a letter, ESC and the up and down cursor keys are left for the program. The text can be changed at any time, within the letters that fit; after that, call `AR_DrawControl`.
+The field gets the letters, BS, DEL and the left and right cursor keys. CTRL with a letter, ESC and the up and down cursor keys are left for the program. The text can be changed at any time, within the letters that fit; after that, call `AR_DrawControl`. TAB goes to the next control.
 
 <a id="fun-controles"></a>
 
@@ -687,13 +896,11 @@ The field gets the letters, BS, DEL and the left and right cursor keys. CTRL wit
 
 | Function | What it does |
 |---|---|
-| `unsigned char AR_DrawForm(void *form)` | Draws the whole form |
-| `unsigned char AR_FormEvent(void *form, AR_Event *event)` | Attends to an event. It returns the control used, or `AR_NONE` |
-| `unsigned char AR_DrawControl(void *form, unsigned char n)` | Draws a control: after changing its value |
-| `unsigned char AR_SetFocus(void *form, unsigned char n)` | The control that gets the keys, or `AR_NONE` |
-| `unsigned char AR_DisableControl(void *form, unsigned char n, unsigned char off)` | 1: turns it off; 0: turns it on |
+| `unsigned char AR_DrawControl(AR_Control *form, unsigned char n)` | Draws a control: after changing its value |
+| `unsigned char AR_SetFocus(AR_Control *form, unsigned char n)` | The control that gets the keys; 0, none. At the start, the first field |
+| `unsigned char AR_DisableControl(AR_Control *form, unsigned char n, unsigned char off)` | 1: turns it off; 0: turns it on |
 
-The place of a control is changed in `form.control[n].x`, `.y` and `.width`, before drawing it. A control with `AR_F_HIDDEN` in `.flags` is not seen; with `AR_F_DISABLED` it is turned off.
+The place of a control can be changed in the `draw` function, which runs before they are drawn: `form[n].x`, `.y` and `.width`. A control with `AR_F_HIDDEN` in `.flags` is not seen; with `AR_F_DISABLED` it is turned off.
 
 <a id="listas"></a>
 
@@ -706,67 +913,75 @@ The place of a control is changed in `form.control[n].x`, `.y` and `.width`, bef
 The list does not keep the data: it asks a function of the program for the text of each cell when it needs it.
 
 ```
+static unsigned char marks[25];
+
 static const char *cell(unsigned int row, unsigned char column) AR_API
 {
     return column ? sizes[row] : names[row];
 }
 
-static const AR_Column columns[] = {
-    { 4, 100, 0, "Name" },                      /* x, width */
-    { 112, 48, AR_RIGHT, "Size" },              /* to the right */
-    AR_COLUMNS_END
-};
-
-static AR_List list = {
-    8, 8, 200, 80,                              /* x, y, width, height */
-    25,                                         /* how many rows */
-    0,                                          /* the first one seen */
-    AR_NO_ROW,                                  /* the selected one: none */
-    columns, cell, AR_L_TITLES
-};
-```
-
-```
-    AR_NextEvent(&ev);
-    switch (AR_ListEvent(&list, &ev)) {
-    case AR_LIST_DOUBLE:
-        AR_Message(names[ev.value]);
-        break;
-    }
-```
-
-- `AR_L_TITLES`: with the titles of the columns, 8 at most.
-- `AR_L_CHECKS`: with a check box in each row. The list then has another function, after the flags, which gives the state of the check box and changes it when `toggle` is 1:
-
-```
 static unsigned char check(unsigned int row, unsigned char toggle) AR_API
 {
     if (toggle)
         marks[row] ^= 1;
     return marks[row];
 }
+
+static void show_name(void)
+{
+    AR_Message(names[AR_event.value]);
+}
+
+static const AR_Column columns[] = {
+    { 20, 100, 0, "Name" },                     /* x, width */
+    { 128, 48, AR_RIGHT, "Size" },              /* to the right */
+    AR_COLUMNS_END
+};
+
+static AR_List list = {
+    .x = 8, .y = 8, .width = 216, .height = 80,
+    .rows = 25,                                 /* how many rows there are */
+    .selected = AR_NO_ROW,                      /* none selected */
+    .columns = columns,
+    .text = cell,
+    .flags = AR_L_TITLES + AR_L_CHECKS,
+    .check = check,
+    .opened = show_name
+};
+
+static const AR_Window list_window = {
+    .title = "A list", .width = 248, .height = 120,
+    .list = &list
+};
 ```
 
-> **Note:** The functions that the list calls have `AR_API` and cannot call the library. `AR_List` and `AR_Tabs` cannot be `const`: the system writes in them.
-
-`AR_ListEvent` returns what has happened. The row is in `event.value`:
-
-| Value | What has happened |
+| Field | Contents |
 |---|---|
-| `AR_LIST_NONE` | Nothing |
-| `AR_LIST_ROW` | Another row is selected |
-| `AR_LIST_DOUBLE` | A double click on a row |
-| `AR_LIST_TITLE` | A click on a title: the column is in `event.code` |
-| `AR_LIST_CHECK` | A check box has changed |
+| `x`, `y`, `width`, `height` | Where it is and its size. x goes 4 by 4 |
+| `rows` | How many rows there are |
+| `first`, `selected` | The first one that is seen and the selected one (`AR_NO_ROW`, none) |
+| `columns` | The columns, 8 at most |
+| `text` | The function that gives the text of a cell |
+| `flags` | `AR_L_TITLES`: with the titles of the columns. `AR_L_CHECKS`: with a check box in each row |
+| `check` | With `AR_L_CHECKS`: the function that gives the state of the check box of a row, and changes it when `toggle` is 1 |
+| `next` | Another list in the same window. The keys are for the first one |
 
-Give it every event, `AR_EV_FRAME` too: with it, the list moves while its bar is held down. If there is also a form, `AR_FormEvent` goes first.
+And the functions that tell what the user does. The row is in `AR_event.value`:
+
+| Field | When it is called |
+|---|---|
+| `changed` | Another row is selected |
+| `opened` | A double click on a row, or RETURN |
+| `title` | A click on a title: the column is in `AR_event.code` |
+| `checked` | A check box has changed |
+
+> **Note:** The functions `text` and `check` have `AR_API` and cannot call the library. `AR_List` and `AR_Tabs` cannot be `const`: the system writes in them.
 
 | Function | What it does |
 |---|---|
-| `unsigned char AR_DrawList(AR_List *list)` | Draws the whole list |
-| `unsigned char AR_RefreshList(AR_List *list)` | Only the rows: after changing `rows` or what they say. If there are fewer now, `first` and `selected` go to rows that exist |
+| `unsigned char AR_RefreshList(AR_List *list)` | Draws the rows again: after changing `rows` or what they say. If there are fewer now, `first` and `selected` go to rows that exist |
 | `unsigned char AR_SelectRow(AR_List *list, unsigned int row)` | Selects a row (or `AR_NO_ROW`) and leaves it in view |
-| `unsigned char AR_ListEvent(AR_List *list, AR_Event *event)` | Attends to an event |
+| `unsigned char AR_DrawList(AR_List *list)` | Draws the whole list. `AR_Redraw` already does it |
 
 <a id="pestanas"></a>
 
@@ -774,21 +989,30 @@ Give it every event, `AR_EV_FRAME` too: with it, the list moves while its bar is
 
 ```
 static const char * const tab_names[] = { "General", "Colour", "Network" };
-static AR_Tabs tabs = { 0, 0, 312, 3, 0, tab_names };   /* 3; 0 is selected */
+
+static AR_Tabs tabs = {
+    .width = 312, .count = 3, .names = tab_names,
+    .changed = AR_Redraw
+};
+
+static void draw_tab(void)
+{
+    AR_DrawText(16, 32, tab_names[tabs.selected]);
+}
+
+static const AR_Window tabs_window = {
+    .title = "Tabs", .width = 320, .height = 100,
+    .draw = draw_tab,
+    .tabs = &tabs
+};
 ```
 
-```
-    if (AR_TabsEvent(&tabs, &ev) == AR_TAB_SELECT)
-        draw();                     /* tabs.selected is already the new one */
-```
-
-The tabs, 16 at most, are `AR_screen.tab_height` high. With `AR_TABS_CLOSE` in `flags` they have a close box; with `AR_TABS_DISABLED` they are turned off. `marked` has a bit for each tab, to put a mark on it.
+The `changed` function is called when the user chooses another one: `selected` is already the new one. The tabs, 16 at most, are `AR_screen.tab_height` high. With `AR_TABS_CLOSE` in `flags` they have a close box, which calls the `closed` function (the tab is in `AR_event.value`); with `AR_TABS_DISABLED` they are turned off. `marked` has a bit for each tab, to put a mark on it.
 
 | Function | What it does |
 |---|---|
-| `unsigned char AR_DrawTabs(AR_Tabs *tabs)` | Draws the tabs |
+| `unsigned char AR_DrawTabs(AR_Tabs *tabs)` | Draws the tabs: after changing their data |
 | `unsigned char AR_SelectTab(AR_Tabs *tabs, unsigned char tab)` | Selects one |
-| `unsigned char AR_TabsEvent(AR_Tabs *tabs, AR_Event *event)` | Attends to an event: `AR_TAB_NONE`, nothing; `AR_TAB_SELECT`, another one is selected; `AR_TAB_CLOSE`, the close box of `event.value` |
 
 <a id="avisos"></a>
 
@@ -797,12 +1021,15 @@ The tabs, 16 at most, are `AR_screen.tab_height` high. With `AR_TABS_CLOSE` in `
 These functions wait for the user's answer and return with it.
 
 ```
-static const char * const yes_no[] = { "Yes", "No", 0 };
-```
+static void delete_game(void)
+{
+    static const char * const yes_no[] = { "Yes", "No", 0 };
 
-```
-    if (AR_Alert("Delete the game?", yes_no) == 0)
+    if (AR_Alert("Delete the game?", yes_no) == 0) {
+        deleted = 1;
         AR_Message("Deleted.");
+    }
+}
 ```
 
 | Function | What it does |
@@ -815,7 +1042,6 @@ static const char * const yes_no[] = { "Yes", "No", 0 };
 | `unsigned char AR_AskSave(const char *name)` | "There are unsaved changes": `AR_SAVE`, save; `AR_DISCARD`, do not save; `AR_CANCEL`, stay in the program |
 | `unsigned char AR_ShowDialog(void *dialog)` | A dialog with several fields. It returns the button, or `AR_FAILED` |
 | `unsigned char AR_About(const char *name)` | ARdesk's "About" window, with the name of the program |
-| `void AR_Wait(unsigned char on)` | The wait pointer: 1, on; 0, off. It goes away with the next `AR_NextEvent` |
 
 `AR_AskReplace` and `AR_AskSave` are already in the user's language.
 
@@ -840,11 +1066,12 @@ static AR_DIALOG(dialog, 3) = { "New game", ok_cancel, 3, {
     AR_DLG_OPTION("Level", &level, levels, 2),
     AR_DLG_CHECK("Sound", &sound)
 } };
-```
 
-```
+static void new_game(void)
+{
     if (AR_ShowDialog(&dialog) == 0)
-        new_game();
+        games++;
+}
 ```
 
 | Field | What it is |
@@ -856,11 +1083,93 @@ static AR_DIALOG(dialog, 3) = { "New game", ok_cancel, 3, {
 
 With the last button (or ESC) no value changes, if there is more than one button.
 
+<a id="idiomas"></a>
+
+## The program in other languages
+
+The program is written in one language, and a text file has the others. It can be made on a PC (UTF-8) or on the MSX:
+
+```
+# The texts of the program
+[es]
+File=Archivo
+Open...=Abrir...
+One|Two|Three=Uno|Dos|Tres
+[fr]
+File=Fichier
+Open...=Ouvrir...
+```
+
+- In square brackets goes the language of the lines that follow, or several: `[es gl]`. They are `es` Spanish, `en` English, `gl` Galician, `eu` Basque, `de` German, `nl` Dutch, `ca` Catalan, `fr` French and `pt` Portuguese.
+- In each line, the text of the program, `=` and the translation. A new line is written `\n`. The lines that start with `#` are comments.
+- To put an `=` in a text, or a `#` or a `[` at its beginning, write `\` before it: `1 \= one`. A `\`, twice: `A:\\`.
+- The texts of `AR_CTL_SEGMENTS` go in a single line, separated by `|`, all of them in both parts.
+
+The file is copied into the folder of the program and is loaded at the start, before opening the window:
+
+```
+static char texts[600];                 /* what one language takes */
+```
+
+```
+    AR_LoadTexts("MYPROG.TXT", texts, sizeof(texts));
+```
+
+From then on, the library changes the texts of the windows, the menus, the buttons, the controls, the columns, the tabs, the alerts and the dialogs. What the program draws or writes goes through `AR_T`:
+
+```
+    AR_DrawText(16, 32, AR_T("Points"));
+```
+
+| Function | What it does |
+|---|---|
+| `unsigned char AR_LoadTexts(const char *file, char *texts, unsigned int size)` | Loads the texts of the user's language. Without a folder, the file is the one in the folder of the program. `AR_ERR_NOT_FOUND`: it is not there, and the program goes on in its language. `AR_ERR_MEMORY`: they did not all fit, and the others are shown as they are in the program |
+| `const char *AR_T(const char *text)` | The translation of a text, or the same text if it has none |
+
+- One language has to fit in `texts`: for each line, both texts and 4 more bytes; and 2 bytes at the end.
+- A text that is not in the file is seen as it is in the program.
+- The program and its text file are copied together. To give in several languages the name seen on the desktop, see [The name in several languages](#cabecera).
+
+<a id="deshacer"></a>
+
+## Undo and redo
+
+Before changing a variable, keep it with `AR_KeepForUndo`:
+
+```
+static unsigned int total;
+static char last[8] = "none";
+
+static void add_ten(void)
+{
+    AR_KeepForUndo(&total, sizeof(total));      /* before changing them */
+    AR_KeepForUndo(last, sizeof(last));
+    total += 10;
+    last[0] = 'N';
+    AR_Redraw();
+}
+```
+
+`AR_Undo` puts back what there was and draws the window again; `AR_Redo` goes back to what came later. With `AR_EDIT_MENU` they are already in the menu, with `^Z` and `^Y`: see [The Edit menu](#menu-edicion).
+
+| Function | What it does |
+|---|---|
+| `unsigned char AR_KeepForUndo(void *data, unsigned int size)` | Keeps `size` bytes of a variable. With an error, all that was kept is forgotten: `AR_ERR_MEMORY`, it does not fit |
+| `void AR_Undo(void)` | Undoes the last thing |
+| `void AR_Redo(void)` | Does it again |
+| `void AR_ForgetUndo(void)` | Forgets everything: when opening another document |
+
+- All that is kept during the same call to a function of the program is undone at once.
+- 16 KB fit in all; when they are full, the oldest is forgotten.
+- It is for the variables of the program, not for what is in a block, a segment or a picture, or for what the user writes in a field.
+
 <a id="dibujar"></a>
 
 ## Drawing
 
-Drawing goes to the top window or, after `AR_EV_DRAW`, to the one that asked for it. x and y start at the top left corner of the inside. What goes beyond it is cut.
+Drawing is done from the `draw` function of the window, or from any other. x and y start at the top left corner of the inside. What goes beyond it is cut.
+
+In a window with another one on top, only `draw` can draw: from its other functions, those of this chapter return `AR_ERR_SERVICE`. To change what it shows, call `AR_Redraw`: it is drawn as soon as it is its turn. The controls, the lists and the tabs that are changed are also drawn then.
 
 | Function | What it does |
 |---|---|
@@ -870,16 +1179,18 @@ Drawing goes to the top window or, after `AR_EV_DRAW`, to the one that asked for
 | `unsigned char AR_DrawEllipse(unsigned char color, int x, int y, int rx, int ry)` | An ellipse: the centre, the radius across and the radius down, 0 to 1023 |
 | `unsigned char AR_FillEllipse(unsigned char color, int x, int y, int rx, int ry)` | A filled ellipse |
 | `AR_DrawPoint(color, x, y)` | A point |
-| `unsigned char AR_DrawText(int x, int y, const char *text)` | A text in black on the background of the window. 120 letters at most; character 10 goes to another line. If it starts to the left of the window (a negative x), it is not drawn |
+| `unsigned char AR_DrawText(int x, int y, const char *text)` | A text in black on the background of the window. 120 letters at most; character 10 goes to another line. If it starts to the left of the window (a negative x), it can be cut, or not be drawn at all |
 | `unsigned char AR_DrawTextColor(int x, int y, const char *text, unsigned char ink, unsigned char paper, unsigned char style)` | A text with its ink, its background and its style (0, or `AR_BOLD`) |
 | `unsigned int AR_TextWidth(const char *text)` | How wide a text is, of 160 letters at most |
-| `unsigned char AR_DrawFixed(int x, int y, const char *text, unsigned char count, unsigned char ink, unsigned char paper, unsigned char style)` | The 80 column font of the MSX, all the letters as wide: `count` letters, 80 at most. Style: 0, or `AR_UNDERLINE` |
+| `unsigned char AR_DrawFixed(int x, int y, const char *text, unsigned char count, unsigned char ink, unsigned char paper, unsigned char style)` | The 80 column font of the MSX, all the letters with the same width: `count` letters, 80 at most. Style: 0, or `AR_UNDERLINE` |
 | `unsigned char AR_DrawFixedColors(int x, int y, const char *text, const unsigned char *colors, unsigned char count)` | The same, with a colour for each letter: `colors` has a byte per letter, `AR_INK_PAPER(ink, paper)`, with the ink from 0 to 15 and the paper from 0 to 7 (not those of the interface, like `AR_C_FRAME`), and `+ AR_LETTER_UNDERLINE` if it is underlined. `count`, up to 255 |
 | `unsigned char AR_MoveArea(int x, int y, int width, int height, int to_x, int to_y)` | Copies an area of the window to another place in it, for example to scroll what is drawn |
 | `unsigned char AR_Draw(const unsigned char *orders)` | A list of orders: see [Several orders at once](#ordenes) |
 
-- On ARdesk, the x of a text goes 4 by 4; with `AR_DrawFixed`, 2 by 2.
+- Each letter of `AR_DrawText` has its own width. To know what a text takes, always use `AR_TextWidth`: do not multiply the letters by 8.
+- The x of a text can be any. On ARdesk 2.0 it goes 4 by 4. With `AR_DrawFixed`, on ARdesk, 2 by 2.
 - `AR_DrawFixed` takes any code, from 0 to 255. Each letter measures `AR_screen.fixed_width` by `AR_screen.fixed_height` dots. On ARdesk HD, letters whose full height does not fit are not drawn.
+- `AR_BOLD` does not change `AR_DrawTextColor` on ARdesk: the font of its windows is already bold. On ARdesk HD, it does. To highlight a text on both, change its colour.
 - On ARdesk, the dots are twice as high as wide: a circle has `rx` equal to twice `ry`. On ARdesk HD, both are equal.
 
 <a id="colores"></a>
@@ -908,6 +1219,39 @@ The colours of the interface follow those that the user has chosen. Use them for
 | `AR_C_LINK` | A link |
 | `AR_C_WARNING` | A warning |
 | `AR_C_HEADER` | A header |
+
+<a id="marcar"></a>
+
+### Marking a text, and the cursor
+
+A program where the user writes outside a field draws its cursor and what is selected itself, with `AR_Invert`:
+
+```
+static const char phrase[] = "Click on a letter";
+
+static void draw_phrase(void)
+{
+    AR_DrawText(16, 16, phrase);
+    AR_Invert(16, 16, cursor, AR_screen.char_height);   /* up to there, marked */
+}
+
+static void mark(void)                                  /* .click */
+{
+    char before[sizeof(phrase)];
+    unsigned char i, n = AR_LetterAt(phrase, AR_event.x - 16);
+
+    for (i = 0; i != n; i++)
+        before[i] = phrase[i];
+    before[n] = 0;
+    cursor = AR_TextWidth(before);
+    AR_Redraw();
+}
+```
+
+| Function | What it does |
+|---|---|
+| `unsigned char AR_Invert(int x, int y, int width, int height)` | Changes the colours of an area of the window. Again, it leaves them as they were. On ARdesk, x and the width go 2 by 2, and in a picture (`AR_DrawInto`) it returns `AR_ERR_SERVICE` |
+| `unsigned char AR_LetterAt(const char *text, int x)` | The place between two letters that is closest to `x` dots from the beginning of a text: how many letters it has before it, from 0 to its length. It is where the cursor goes. 120 letters at most |
 
 <a id="ordenes"></a>
 
@@ -939,11 +1283,22 @@ A picture is kept in the video memory and is not seen. The program draws in it, 
 
 ### Making a picture
 
-```
-static unsigned char picture;
-```
+The picture is made when the program starts and is copied to the window in `draw`:
 
 ```
+static unsigned char picture;
+
+static void draw_picture(void)
+{
+    AR_DrawPicture(picture, 0, 0, 8, 8, 160, 64);
+}
+
+static const AR_Window picture_window = {
+    .title = "A picture", .width = 200, .height = 104, .draw = draw_picture
+};
+
+static void show_picture(void)
+{
     picture = AR_NewPicture(160, 64);
     if (picture == AR_FAILED) {
         AR_Message("There is no memory for the picture.");
@@ -953,21 +1308,17 @@ static unsigned char picture;
     AR_FillRect(AR_CYAN, 0, 0, 160, 64);
     AR_FillEllipse(AR_YELLOW, 80, 32, 40, 20);
     AR_DrawInto(AR_THE_WINDOW);                 /* and in the window again */
+    AR_Run(&picture_window);
+}
 ```
 
 A new picture has anything in it: draw all of it before using it. While drawing in it, x and y start at its corner.
-
-With `AR_EV_DRAW` it is copied to the window:
-
-```
-    AR_DrawPicture(picture, 0, 0, 8, 8, 160, 64);
-```
 
 | Function | What it does |
 |---|---|
 | `unsigned char AR_NewPicture(unsigned int width, unsigned int height)` | Asks for a picture. It returns its number, or `AR_FAILED` if there is no room |
 | `unsigned char AR_FreePicture(unsigned char picture)` | Frees it. When the program ends, they are all freed |
-| `unsigned char AR_DrawInto(unsigned char picture)` | From now on, everything that draws, draws in that picture. `AR_THE_WINDOW`: in the window again |
+| `unsigned char AR_DrawInto(unsigned char picture)` | From now on, everything that draws, draws in that picture. `AR_THE_WINDOW`: in the window again. What `.draw` draws always goes to the window |
 | `unsigned char AR_DrawPicture(unsigned char picture, int from_x, int from_y, int x, int y, int width, int height)` | Copies a part of the picture, from `from_x`, `from_y`, to the position `x`, `y` |
 | `unsigned char AR_DrawFigure(unsigned char picture, int from_x, int from_y, int x, int y, int width, int height)` | The same, without the points of colour `AR_LIGHT_GRAY`: what is behind is seen |
 
@@ -981,9 +1332,10 @@ With `AR_EV_DRAW` it is copied to the window:
 | The largest one | 512 x 80 | 1022 x 362 |
 | All of them | 80 lines; each picture takes whole lines, 16 by 16 | What the open windows leave free |
 
+- The 80 lines and the 8 pictures are shared by all the programs that are open, also the minimized ones. That is why `AR_NewPicture` can fail even if your picture is small.
 - With `AR_FULLSCREEN`, ARdesk has 208 more lines, and the largest picture is 512 x 208.
 - On ARdesk HD, ask for the large pictures before opening the window.
-- Always check whether `AR_NewPicture` returns `AR_FAILED`.
+- Always check whether `AR_NewPicture` returns `AR_FAILED`. In that case, go on without the picture, or show an alert for the user to close another program.
 
 <a id="imagen-fichero"></a>
 
@@ -1007,12 +1359,16 @@ Loading a large picture takes several seconds: call `AR_Wait(1)` first.
 
 ### Figures that move
 
-The colour `AR_LIGHT_GRAY` of a figure is transparent. To move it, put back the background where it was and draw it where it goes, for example with each `AR_EV_FRAME`:
+The colour `AR_LIGHT_GRAY` of a figure is transparent. To move it, put back the background where it was and draw it where it goes, in the `frame` function of the window:
 
 ```
+static void move_ball(void)                             /* .frame */
+{
     AR_DrawPicture(picture, bx, 24, 8 + bx, 32, 24, 16);    /* the background, where it was */
-    bx += 4;
+    if (bx < 120)
+        bx += 4;
     AR_DrawFigure(ball, 0, 0, 8 + bx, 32, 24, 16);          /* the figure, where it goes */
+}
 ```
 
 If it flickers, compose the scene in another picture with `AR_DrawInto` and copy it to the window at once.
@@ -1036,7 +1392,7 @@ If it flickers, compose the scene in another picture with `AR_DrawInto` and copy
 
 ## The files
 
-The paths are those of MSX-DOS 2 and are always complete: `"A:\\FOLDER\\NAME.EXT"` (in C, the backslash is written twice). A path takes 64 bytes at most.
+The paths are those of MSX-DOS 2 and are always complete: `"A:\\FOLDER\\NAME.EXT"`. A path takes 64 bytes at most.
 
 <a id="entero"></a>
 
@@ -1048,11 +1404,11 @@ static char text[4001];
 
 ```
     size = AR_LoadFile(file_path, text, 4001);
-    if (AR_error)
-        AR_Message("It could not be read.");
-    if (size > 4000) {
+    if (AR_error || size > 4000) {
+        AR_Message(AR_error ? "It could not be read."
+                            : "The file is too long.");
         size = 0;
-        AR_Message("The file is too long.");
+        file_path[0] = 0;               /* not to save over it */
     }
     text[size] = 0;
 ```
@@ -1091,7 +1447,7 @@ The size of a file is `AR_SeekFile(f, 0, AR_FROM_END)`.
 
 ### Choosing a file
 
-`AR_ChooseFile` opens ARdesk's window for choosing a file. It returns 1, or 0 if it is cancelled.
+`AR_ChooseFile` opens ARdesk's window for choosing a file. It returns 1, or 0 if the user cancels it (`AR_error` is 0) or if there is an error.
 
 `unsigned char AR_ChooseFile(unsigned char mode, const char *title, char *path, char *name, const char *types)`
 
@@ -1102,11 +1458,18 @@ static char doc_name[13] = "NOTES.TXT";
 
 ```
     if (AR_ChooseFile(AR_TO_OPEN, "Open a text", doc_path, doc_name, "TXTDOC")) {
-        size = AR_LoadFile(doc_path, text, 4000);
-        if (AR_error)
-            AR_Message("It could not be read.");
+        size = AR_LoadFile(doc_path, text, 4001);
+        if (AR_error || size > 4000) {
+            AR_Message(AR_error ? "It could not be read."
+                                : "The file is too long.");
+            size = 0;
+            doc_path[0] = 0;            /* not to save over it */
+        }
+        text[size] = 0;
     }
+```
 
+```
     if (AR_ChooseFile(AR_TO_SAVE, "Save the text", doc_path, doc_name, 0))
         if (!AR_FileExists(doc_path) || AR_AskReplace(doc_name))
             if (AR_SaveFile(doc_path, text, size))
@@ -1114,7 +1477,6 @@ static char doc_name[13] = "NOTES.TXT";
 ```
 
 - `title` has 40 letters at most.
-
 - `path` has 64 bytes: when calling, where to start; on return, the complete path of the file chosen.
 - `name` has 13 bytes: when saving, the name that is offered; on return, the one chosen.
 - `types` are extensions of 3 letters in a row (`"TXTDOC"`): the user can choose to see only those. 16 at most. 0: without that list.
@@ -1125,24 +1487,119 @@ static char doc_name[13] = "NOTES.TXT";
 
 | Function | What it does |
 |---|---|
-| `unsigned char AR_FileExists(const char *path)` | 1 if it exists. 0: it does not, or it could not be checked (`AR_error`) |
-| `unsigned char AR_DeleteFile(const char *path)` | Deletes it. It returns an error |
+| `unsigned char AR_FileExists(const char *path)` | 1 if it exists. 0: it does not (`AR_error` is `AR_ERR_NOT_FOUND`), or it could not be checked (another error) |
+| `unsigned char AR_DeleteFile(const char *path)` | Deletes it. It also deletes a folder, if it is empty. It returns an error |
 | `unsigned char AR_RenameFile(const char *path, const char *name)` | Changes its name: `name`, without the folder |
+| `unsigned char AR_MakeFolder(const char *path)` | Creates a folder. `AR_ERR_EXISTS`: there is already something with that name |
 | `unsigned char AR_FindFirst(const char *pattern, unsigned char attributes, AR_FileInfo *info)` | Finds the first file of a folder |
 | `unsigned char AR_FindNext(AR_FileInfo *info)` | The next one. `AR_ERR_NOT_FOUND`: there are no more |
 | `unsigned char AR_GetFolder(char *path)` | ARdesk's folder, with the last backslash: 64 bytes |
-| `unsigned char AR_GetDosError(void)` | The MSX-DOS 2 number of the last error |
+| `unsigned char AR_GetProgramFolder(char *path)` | The program's folder, with the last backslash: 64 bytes. It is the place for its files |
+| `unsigned char AR_GetDosError(void)` | The MSX-DOS 2 number of the last error of a file. `AR_MakeFolder` and `AR_OpenNext` do not change it |
 
 ```
     for (e = AR_FindFirst("A:\\*.TXT", 0, &info); !e; e = AR_FindNext(&info))
         add_name(info.name, info.size);
 ```
 
-`attributes` tells what else to find, besides the usual files: `AR_A_FOLDER` (folders), `AR_A_HIDDEN` (hidden ones), `AR_A_SYSTEM` (those of the system). `info` has `name`, `size`, `attributes` (also with `AR_A_READ_ONLY`, read only), `date` and `time`. The date is read with `AR_DAY(date)`, `AR_MONTH(date)` and `AR_YEAR(date)`, and the time, with `AR_HOUR(time)` and `AR_MINUTE(time)`.
+`attributes` tells what else to find, besides the usual files: `AR_A_FOLDER` (folders), `AR_A_HIDDEN` (hidden ones), `AR_A_SYSTEM` (those of the system). `info` has `name`, `size`, `attributes` (also with `AR_A_READ_ONLY`, read only), `date` and `time`. The date is read with `AR_DAY(date)`, `AR_MONTH(date)` and `AR_YEAR(date)`, and the time, with `AR_HOUR(time)` and `AR_MINUTE(time)`. With `AR_A_FOLDER`, in a subfolder you also get `.` (itself) and `..` (the one above): skip them when going through folders.
+
+<a id="imprimir"></a>
+
+## Printing
+
+<a id="impresora"></a>
+
+### A list of lines
+
+A function of the program writes the document line by line. ARdesk prints it while the user goes on working, on the printer chosen by the user.
+
+```
+static unsigned char printed;
+
+static void print_list(void)
+{
+    printed = 0;
+    if (AR_PrintOpen("List"))
+        return;
+    AR_PrintLine("Shopping", AR_PRINT_BOLD + AR_PRINT_CENTER);
+    if (AR_PrintLine("Bread", 0))
+        AR_PrintCancel();                   /* the disk is full... */
+    else if (!AR_PrintClose())
+        printed = 1;
+}
+
+static void print_now(void)                 /* the Print option */
+{
+    print_list();
+    if (!printed)
+        AR_Message("It could not be printed.");
+}
+```
+
+| Function | What it does |
+|---|---|
+| `unsigned char AR_PrintOpen(const char *name)` | Starts a job. The name is the one seen in the queue; 0, none |
+| `unsigned char AR_PrintLine(const char *text, unsigned char format)` | A line: 200 letters at most |
+| `unsigned char AR_PrintPage(void)` | Goes to another page |
+| `unsigned char AR_PrintClose(void)` | Ends it, and it starts printing |
+| `unsigned char AR_PrintCancel(void)` | Cancels it: nothing is printed |
+
+If a function returns an error, cancel the job with `AR_PrintCancel`: another one cannot be started until it is closed or cancelled. Without a job started, the others return `AR_ERR_SERVICE`.
+
+The format of a line is 0 or the sum of `AR_PRINT_BOLD`, `AR_PRINT_ITALIC`, `AR_PRINT_UNDERLINE` and one alignment: `AR_PRINT_CENTER`, `AR_PRINT_RIGHT` or `AR_PRINT_JUSTIFY`.
+
+<a id="imprimir-dibujos"></a>
+
+### Pictures
+
+They go among the lines, between `AR_PrintOpen` and `AR_PrintClose`:
+
+```
+static void print_pictures(void)
+{
+    if (AR_PrintOpen("Pictures"))
+        return;
+    AR_PrintLine("The drawing", 0);
+    AR_PrintPicture(picture, 0, 0, 160, 64, 20);    /* a picture of the program */
+    AR_PrintLine("The photo", 0);
+    AR_PrintImage(photo_path, 160, 64, 20);         /* that of a file */
+    AR_PrintClose();
+}
+```
+
+| Function | What it does |
+|---|---|
+| `unsigned int AR_PrintWidth(void)` | The columns that fit across the paper. 0: an error |
+| `unsigned char AR_PrintPicture(unsigned char picture, unsigned int x, unsigned int y, unsigned int width, unsigned int height, unsigned int left)` | A part of a picture of the program (see [The pictures](#imagenes)), with one column for each point, `left` columns from the margin. What does not fit on the right of the paper is cut. The part has to be inside the picture |
+| `unsigned char AR_PrintImage(const char *path, unsigned int width, unsigned int height, unsigned int left)` | The picture of a file, fitted to that width and height. It is in colour in a PDF, in the preview and on a Wi-Fi printer |
+
+While it prints, `AR_PrintImage` needs room for a picture of that size: on ARdesk, 80 lines at most (see [How much fits](#sitio-imagenes)). If there is none, it returns an error and the document goes on without it.
+
+<a id="vista-previa"></a>
+
+### Preview, PDF and phone
+
+The same function that prints is also used for this:
+
+```
+    if (AR_PrintPreview(print_list, "List"))
+        AR_Message("It cannot be shown.");
+```
+
+| Function | What it does |
+|---|---|
+| `unsigned char AR_PrintPreview(AR_Function print, const char *name)` | Opens a window with the pages, and with buttons to enlarge, print, save as a PDF or send to the phone. `name`: the name of the document, for its PDF |
+| `unsigned char AR_PrintToPdf(AR_Function print, const char *path)` | Makes a PDF |
+| `unsigned char AR_PrintToPhone(AR_Function print, unsigned char paper)` | Sends a PDF to the user's phone. `paper` 1: the phone also prints it. ARdesk shows the messages |
+
+- `AR_PrintPreview` returns as soon as the window is open. The user closes it.
+- The function makes one document, with an `AR_PrintOpen` and an `AR_PrintClose`. If it prints nothing, the error is `AR_ERR_FILE`.
+- Everything in this chapter needs the program to have been opened from the desktop.
 
 <a id="datos"></a>
 
-## Clipboard, printer and memory
+## Clipboard, sound and memory
 
 <a id="portapapeles"></a>
 
@@ -1156,37 +1613,29 @@ It keeps a text, and it is the same for all the programs.
 | `unsigned char AR_SetClipboard(const char *text, unsigned int size)` | Copies a text: 16381 letters at most |
 | `unsigned int AR_GetClipboard(char *text, unsigned int max)` | Pastes it into `text`: up to `max` letters and a 0. It returns the letters |
 
-<a id="impresora"></a>
+<a id="sonido"></a>
 
-### The printer
+### The sound
 
-It is written line by line, and ARdesk prints while the user goes on working, on the printer chosen by the user.
+One sound at a time. It fades and stops by itself, while the program goes on:
 
 ```
-    if (!AR_PrintOpen("List")) {
-        AR_PrintLine("Shopping", AR_PRINT_BOLD + AR_PRINT_CENTER);
-        AR_PrintLine("Bread", 0);
-        AR_PrintClose();
-    }
-    if (AR_error)
-        AR_Message("It could not be printed.");
+    AR_Sound(440, 5);               /* an A, half a second */
 ```
 
 | Function | What it does |
 |---|---|
-| `unsigned char AR_PrintOpen(const char *name)` | Starts a job. The name is the one seen in the queue; 0, none |
-| `unsigned char AR_PrintLine(const char *text, unsigned char format)` | A line: 200 letters at most |
-| `unsigned char AR_PrintPage(void)` | Goes to another page |
-| `unsigned char AR_PrintClose(void)` | Ends it, and it starts printing |
-| `unsigned char AR_PrintCancel(void)` | Cancels it: nothing is printed |
+| `void AR_Sound(unsigned int hertz, unsigned char tenths)` | A note: its frequency, 28 or more, and how long it lasts, in tenths of a second (93 at most) |
+| `void AR_Noise(unsigned char tenths)` | A noise: a knock, an explosion |
+| `void AR_Silence(void)` | Silence, now |
 
-The format of a line is 0 or the sum of `AR_PRINT_BOLD`, `AR_PRINT_ITALIC`, `AR_PRINT_UNDERLINE` and one alignment: `AR_PRINT_CENTER`, `AR_PRINT_RIGHT` or `AR_PRINT_JUSTIFY`.
+For music, use another library: see [With other libraries](#otras).
 
 <a id="bloques"></a>
 
 ### Big data: the blocks
 
-The data that do not fit in the program are kept in a block, as big as needed. The library shares it out in the memory that ARdesk gives, and the program uses it as one piece.
+The data that do not fit in the program are kept in a block, as big as needed. The library shares it out among the memory that ARdesk gives, and the program uses it as one piece.
 
 ```
 typedef struct {
@@ -1270,6 +1719,57 @@ The blocks are made of segments of 16 KB, which can also be used on their own. T
 
 `offset` goes from 0 to 16383, and `offset + size` cannot be more than 16384. The segments are given back when the program ends.
 
+<a id="red"></a>
+
+## The network
+
+One TCP connection at a time, with whatever network the MSX has. The program puts `AR_NETWORK` in `AR_PROGRAM`.
+
+```
+static char answer[512];
+static unsigned char asking;                /* waiting for the answer */
+
+static void ask(void)                       /* a button */
+{
+    static const char question[] = "GET / HTTP/1.0\r\nHost: example.com\r\n\r\n";
+
+    if (!AR_NetConnect("example.com", 80) &&
+        !AR_NetSend(question, sizeof(question) - 1)) {
+        asking = 1;
+        return;
+    }
+    AR_Message(AR_error == AR_ERR_NET ? "There is no network." :
+               AR_error == AR_ERR_HOST ? "No answer." : "It could not be asked.");
+}
+
+static void listen(void)                    /* .frame: what is arriving */
+{
+    unsigned int n;
+
+    if (!asking)
+        return;
+    n = AR_NetReceive(answer, sizeof(answer));
+    if (n)
+        got += n;
+    else if (AR_error == AR_ERR_CLOSED) {   /* it is over */
+        AR_NetClose();
+        asking = 0;
+    }
+}
+```
+
+| Function | What it does |
+|---|---|
+| `unsigned char AR_NetConnect(const char *host, unsigned int port)` | Connects to a name or an IP. It waits for the answer: usually, 10 seconds at most; with a network card without its cable, up to about 25. `AR_ERR_NET`: there is no network. `AR_ERR_HOST`: no answer, or the name has more than 63 letters |
+| `unsigned char AR_NetListen(unsigned int port)` | Waits for another computer to connect. It returns at once: look at `AR_NetStatus` |
+| `unsigned char AR_NetStatus(void)` | `AR_NET_WAITING`, waiting; `AR_NET_OPEN`, connected; `AR_NET_CLOSED`, no connection: the other side has closed it, although there may be something left to read |
+| `unsigned char AR_NetSend(const void *data, unsigned int size)` | Sends. It returns an error |
+| `unsigned int AR_NetReceive(void *buffer, unsigned int max)` | What has already arrived, up to `max` bytes, without waiting. 0: nothing yet or, if `AR_error` is `AR_ERR_CLOSED`, the other side has closed |
+| `void AR_NetClose(void)` | Closes the connection. When the program ends, it closes by itself |
+| `unsigned char AR_NetAddress(char *text)` | The IP of this MSX, as a text: 16 bytes |
+
+The data may arrive in pieces of any size: go on reading until all that is expected is there, or until `AR_ERR_CLOSED`. There are no secure connections (`https`).
+
 <a id="dos-versiones"></a>
 
 ## One program for both versions
@@ -1278,27 +1778,49 @@ The blocks are made of segments of 16 KB, which can also be used on their own. T
 |---|---|---|
 | Screen | 512 x 212, dots twice as high as wide | 640 x 480, almost square dots |
 | Colours | 4 (16 with a V9968 or V9990) | 16 |
-| Letter | 8 x 8 dots | 15 dots high; each letter has its own width |
+| Letter | 8 dots high; each letter has its own width | 15 dots high; each letter has its own width |
 | Background of the window (`AR_C_WINDOW`) | White | Grey |
 
 For the same program to look right on both:
 
 1. Put `AR_CLASSIC + AR_HD` in `AR_PROGRAM`.
 2. Make the window 512 x 212 at most, or choose its size with `AR_IsHD()` before opening it.
-3. Place the controls and the lists with the measures of `AR_screen` and `AR_GetInside`, not with fixed numbers.
+3. Place the controls and the lists with the measures of `AR_screen` and `AR_inside`, not with fixed numbers.
 4. Measure the texts with `AR_TextWidth`.
-5. Fill the background with `AR_C_WINDOW` before drawing.
-6. Use the colours of the interface, except in pictures.
-7. Choose the size of the pictures with `AR_IsHD()`: on ARdesk there is less room (see [How much fits](#sitio-imagenes)).
-8. What is in the chapter [Only on ARdesk HD](#solo-hd), only if `AR_IsHD()` is 1.
+5. Use the colours of the interface, except in pictures.
+6. Choose the size of the pictures with `AR_IsHD()`: on ARdesk there is less room (see [How much fits](#sitio-imagenes)).
+7. What is in the chapter [Only on ARdesk HD](#solo-hd), only if `AR_IsHD()` is 1.
+
+![The first program on ARdesk HD](img/hellohd.png)
+
+*The first program on ARdesk HD*
+
+The `draw` function is the place to put the controls where they go, because they are drawn after it:
 
 ```
-    AR_Rect r;
+static AR_Control ok_form[] = {
+    AR_FORM,
+    AR_CTL_DEFAULT(8, 0, 80, "OK", AR_Quit),
+    AR_FORM_END
+};
 
-    AR_GetInside(&r);
-    AR_FillRect(AR_C_WINDOW, 0, 0, r.width, r.height);
-    form.control[C_OK].y = r.height - AR_screen.control_height - 8;
-    list.height = form.control[C_OK].y - 16;
+static void draw_sizes(void)
+{
+    ok_form[1].y = AR_inside.height - AR_screen.control_height - 8;
+    AR_DrawFrame(AR_C_FRAME, 8, 8, AR_inside.width - 16, ok_form[1].y - 16);
+}
+
+static AR_Window sizes_window = {               /* (without const) */
+    .title = "To measure", .width = 240, .height = 120,
+    .draw = draw_sizes, .form = ok_form
+};
+
+static void open_sized(void)
+{
+    if (AR_IsHD())
+        sizes_window.height = 200;
+    AR_Run(&sizes_window);
+}
 ```
 
 <a id="solo-hd"></a>
@@ -1316,6 +1838,8 @@ ARdesk HD moves up to 16 sprites over a background with only one call. The backg
 ```
 static AR_SPRITES(ships, 2);
 ```
+
+Get them ready at the start, before opening the window:
 
 ```
     field = AR_NewPicture(200, 100);            /* the background */
@@ -1343,19 +1867,21 @@ static AR_SPRITES(ships, 2);
     ships.sprite[1].from_x = 32;                /* the other drawing */
 ```
 
-With `AR_EV_DRAW` the background and the sprites are drawn:
+The `draw` function of the window draws the background and the sprites. To move them, for example in `frame`, change their positions and make one call:
 
 ```
+static void draw_ships(void)                    /* .draw */
+{
     AR_DrawPicture(field, 0, 0, ships.x, ships.y, 200, 100);
     AR_ShowSprites(field, &ships);
-```
+}
 
-And to move them, for example with `AR_EV_FRAME`, change their positions and make one call:
-
-```
+static void move_ships(void)                    /* .frame */
+{
     ships.sprite[0].x += 2;
     ships.sprite[1].y--;
     AR_DrawSprites(field, &ships);
+}
 ```
 
 | Function | What it does |
@@ -1376,9 +1902,9 @@ For each sprite (`AR_Sprite`) the program sets:
 
 - The first one of the table is the one at the bottom. The colour `AR_LIGHT_GRAY` is transparent.
 - `AR_SPRITES(name, 16)` is the maximum. `count` says how many are used.
-- After changing positions, call `AR_DrawSprites` before asking for another event.
+- After changing positions, call `AR_DrawSprites` in the same function.
 - To take sprites away, set them to `AR_SPRITE_OFF` and call `AR_DrawSprites`; then `count` can be lowered. Do the same before changing `width` or `height` to smaller ones.
-- What has to stay on the background (a shot, an eaten piece) is painted in its picture with `AR_DrawInto`. To see it at once, draw it in the window too, or do again what is done with `AR_EV_DRAW`.
+- What has to stay on the background (a shot, an eaten piece) is painted in its picture with `AR_DrawInto`. To see it at once, draw it in the window too, or call `AR_Redraw`.
 - The window cannot have `AR_W_RESIZE`.
 - They return `AR_ERR_NOT_FOUND` if the picture of the background or the one to work with is missing, or the latter is small.
 
@@ -1406,7 +1932,7 @@ static unsigned char palette[48] = {
 |---|---|
 | `unsigned char AR_SetPalette(const unsigned char *colors)` | The colours of the window on top, which must be already open: 48 bytes. 0: ARdesk's |
 
-The colours change on the whole screen while the window is on top, on the desktop and in the interface too. ARdesk's come back when another window goes on top or the window is closed. Keep `AR_BLACK`, `AR_WHITE` and the grays easy to see: the windows are drawn with them.
+The colours change on the whole screen while the window is on top, on the desktop and in the interface too. ARdesk's come back when another window goes on top or the window is closed. Keep `AR_BLACK`, `AR_WHITE` and the greys easy to see: the windows are drawn with them.
 
 <a id="hd-letras"></a>
 
@@ -1459,7 +1985,7 @@ The fonts of ARdesk:
 - The fonts, the pictures and the open windows share the video memory. Load the fonts first and then the pictures, and check the error of `AR_LoadFont`: `AR_ERR_MEMORY` if there is no room.
 - With a font that has not been loaded, `AR_DrawFont` draws nothing and returns `AR_ERR_SERVICE`.
 
-There is also a style for `AR_DrawTextColor`, `AR_EACH_8`, that can be added to `AR_BOLD`: the font of the windows, each letter in 8 points, so that columns are aligned. It is only one line and does not paint the background. On ARdesk the style is not needed: its font is already like that.
+There is also a style for `AR_DrawTextColor`, `AR_EACH_8`, that can be added to `AR_BOLD`: the font of the windows, each letter in 8 points, so that columns are aligned. It is only one line and does not paint the background.
 
 <a id="hd-lhd"></a>
 
@@ -1476,8 +2002,6 @@ A .LHD file has 1 to 8 different fonts:
 | 16... | 8 bytes for each one: 18; 1 or 2 (bytes in a row); 5 or 6 (5 with 1 byte in a row); 32; how many drawings it has, a multiple of 4, 160 at most; 0; and, in two bytes, where they start in the file |
 
 The drawings follow one another, from the code 32 on. Each one takes 32 bytes (64 with 2 bytes in a row): its 18 rows from top to bottom, with the left point in the highest bit, and the rest 0. The library measures each drawing and leaves one point between letters. To leave more, change `font.widths[code - 32]` after loading it.
-
-To load two files, give them quite different names: ARdesk HD can confuse two names with the same letters in another order (`FONT12.LHD` and `FONT21.LHD`).
 
 <a id="hd-dibujo"></a>
 
@@ -1511,7 +2035,7 @@ static const unsigned char hd_orders[] = {
 | `unsigned char AR_DrawBoxes(int x, int y, int width, int height, const AR_Box *boxes, unsigned int count)` | Many filled rectangles: faster than one by one. The first four data are the area where all of them are |
 
 - In the lists of `AR_Draw`: `AR_DO_ICON` and `AR_DO_BOXES`. After `AR_DO_BOXES` come the `AR_DO_RECT`, as many as it says, 255 at most.
-- `AR_DOUBLE`, added to the colour in `AR_DrawLine` or `AR_DO_LINE`, makes the line 2 points high. If it does not fit whole, it is 1 point high.
+- `AR_DOUBLE`, added to the colour in `AR_DrawLine` or `AR_DO_LINE`, makes the line 2 points high.
 
 The icons: `AR_ICON_PROGRAM`, `AR_ICON_FOLDER`, `AR_ICON_TEXT`, `AR_ICON_HARD_DISK`, `AR_ICON_TRASH`, `AR_ICON_FLOPPY`, `AR_ICON_RAM_DISK`, `AR_ICON_BATCH`, `AR_ICON_PICTURE`, `AR_ICON_ARD`, `AR_ICON_DOCUMENT`, `AR_ICON_ROM`, `AR_ICON_BASIC`, `AR_ICON_DISK_IMAGE`, `AR_ICON_AREDIT`, `AR_ICON_PRINTER`, `AR_ICON_SHEET`, `AR_ICON_ARCALC`, `AR_ICON_APPLICATIONS`, `AR_ICON_INTERNET`, `AR_ICON_GAMES`, `AR_ICON_ARPAINT`, `AR_ICON_ARTERM`, `AR_ICON_MINES`, `AR_ICON_PACMAN`, `AR_ICON_INVADERS`, `AR_ICON_ARIRC`, `AR_ICON_MAIL`, `AR_ICON_FLEET`, `AR_ICON_WEB` and `AR_ICON_UTILITIES`.
 
@@ -1523,19 +2047,24 @@ While the mouse button is held down, an outline follows the pointer until it is 
 
 ```
 static AR_Rect piece = { 20, 20, 32, 32 };      /* x, y, width, height */
-```
 
-```
-    if (ev.type == AR_EV_CLICK && ev.x >= piece.x && ev.x < piece.x + piece.width
-        && ev.y >= piece.y && ev.y < piece.y + piece.height && AR_DragBox(&piece, 1)) {
-        AR_FillRect(AR_C_WINDOW, 0, 0, 300, 200);
-        AR_FillRect(AR_RED, piece.x, piece.y, piece.width, piece.height);
-    }
+static void draw_piece(void)                    /* .draw */
+{
+    AR_FillRect(AR_RED, piece.x, piece.y, piece.width, piece.height);
+}
+
+static void drag_piece(void)                    /* .click */
+{
+    if (AR_event.x >= piece.x && AR_event.x < piece.x + piece.width
+        && AR_event.y >= piece.y && AR_event.y < piece.y + piece.height
+        && AR_DragBox(&piece, 1))
+        AR_Redraw();
+}
 ```
 
 | Function | What it does |
 |---|---|
-| `unsigned char AR_DragBox(AR_Rect *rect, unsigned char button)` | Call it when the click arrives. `button`: 1, the left one; 2, the right one. It returns 1 if it has moved, and `x` and `y` are already the new ones; 0, if it was only a click |
+| `unsigned char AR_DragBox(AR_Rect *rect, unsigned char button)` | Call it in the function of the click. `button`: 1, the left one; 2, the right one. It returns 1 if it has moved, and `x` and `y` are already the new ones; 0, if it was only a click |
 
 - The rectangle is 127 x 255 at most. With a larger one it returns 0 and puts `AR_ERR_SERVICE` in `AR_error`.
 - The outline can be taken anywhere on the screen: check whether it has been left inside the window.
@@ -1560,8 +2089,8 @@ A program can have the whole screen for a while and draw on the V9990 through it
 
 - The program sets all the registers it needs, the colours and the border one (R#15, which is left at 1) too, and turns the picture on (R#8). At the start, the screen has the mode of ARdesk HD: B6, 640 x 480 and 16 colours, with 512 bytes in each line.
 - Write only in what is seen in that mode: lines 0 to 479, of 512 bytes each, and in them the first 320 bytes. The fonts, the icons and the pictures of the windows are in the rest. A mode that uses another part of the video memory damages them.
-- Between the two calls, do not use the functions that draw, open alerts or wait for events. Read the keyboard with the BIOS or with another library.
-- After `AR_ReturnScreen` the window may receive `AR_EV_DRAW`, as always.
+- Between the two calls, do not use the functions that draw or open alerts, or `AR_Update`, `AR_Working` or `AR_WaitKey`. Read the keyboard with the BIOS or with another library.
+- After `AR_ReturnScreen`, ARdesk draws the windows again, with their `draw` function.
 
 <a id="otras"></a>
 
@@ -1597,13 +2126,12 @@ The library can be used in the same program as MSXgl or Fusion-C. Their names do
 
 ### Rules of a program
 
-1. **Only inside the window and with the functions of the library.** Do not write to the VDP, the palette, the sprites or the video memory, and do not change the screen mode.
-2. **Repeat the drawing** with `AR_EV_DRAW` and `AR_EV_RESIZE`, at any moment.
-3. **Check the errors.** Memory or disk space may run out: show an alert and go on.
-4. Ask before losing changes: `AR_AskSave`.
-5. Do not call the library from an interrupt, or from the functions that a list calls.
-6. Close the files and silence the sound before ending.
-7. The usual keys: `^C` copy, `^X` cut, `^V` paste, `^A` select all, `^Z` undo.
+A program follows the rules of [Rules for a program](start.md#lista-normas) and, in C, these as well:
+
+1. Keep each function of the program short: while it runs, ARdesk waits. In a long job, `AR_Working`, but never with a file half written (see [Long work](#largos)).
+2. Do not call the library from the functions `text` and `check` of a list.
+3. Declare long tables and texts `static` (see [The memory](#memoria)).
+4. If you use the sound of another library, silence it before ending.
 
 <a id="limites"></a>
 
@@ -1616,29 +2144,36 @@ The library can be used in the same program as MSXgl or Fusion-C. Their names do
 | Windows with menus | 1 at a time |
 | Menus, and options in each one | 8 and 14 |
 | Menu switches | 16 |
-| Controls in a form | 16 |
+| Controls in a window | 16 |
 | Width of each button of `AR_CTL_SEGMENTS` | 255 |
 | Letters in a field | 63 |
 | Columns in a list | 8 |
 | Tabs | 16 |
+| Functions of `AR_Every` | 4, of 3000 tenths of a second |
+| What is kept to undo | 16 KB |
 | Letters in `AR_DrawText` | 120 |
+| Letters in `AR_LetterAt` | 120 |
 | Letters in `AR_DrawFixed` | 80 |
+| Letters in `AR_DrawFixedColors` | 255 |
 | Fonts loaded with `AR_LoadFont` | 8 (the title one, 2) |
 | Sprites in `AR_SPRITES` | 16, of 32 x 32 |
 | Rectangle of `AR_DragBox` | 127 x 255 |
 | Letters in `AR_TextWidth` | 160 |
 | Radius of an ellipse | 1023 |
 | Pictures | 8 (see [How much fits](#sitio-imagenes)) |
-| A block | 4080 KB, if there are |
+| A block | 4080 KB, if there is that much memory |
 | Letters in an alert | 160 |
 | Buttons in an alert or a dialog | 3, of 20 letters |
 | Fields in a dialog | 6 |
 | Letters in `AR_AskText` and `AR_DLG_TEXT` | 60 |
 | Letters of the name in `AR_AskSave` and `AR_AskReplace` | 40 |
 | Letters of the title in `AR_ChooseFile`, and extensions | 40 and 16 |
+| The path of a file, or of a folder | 63 letters |
+| The program and the file of `AR_OpenNext` | 78 letters |
+| Letters in `AR_PrintLine` | 200 |
 | Clipboard | 16381 letters |
-
-The library has no functions to create folders, use the network or undo.
+| A sound of `AR_Sound` | 9.3 seconds |
+| Network connections | 1 at a time |
 
 <a id="fallos"></a>
 
@@ -1647,11 +2182,14 @@ The library has no functions to create folders, use the network or undo.
 | What happens | Cause |
 |---|---|
 | "SDCC? It must be in the PATH", when compiling | The system does not find the compiler: install SDCC and add its `bin` folder to the PATH. Open the command line again |
-| "This program is too big", when compiling or opening it | The program and its variables go beyond BFFFh. Move the large arrays to a block |
+| "too big. The program and its variables must end before C000h", when compiling, or "This program is too big", when opening it | The program and its variables go beyond BFFFh. Move the large arrays to a block |
 | "This program needs ARdesk 2.0" | It has been opened outside ARdesk |
 | The program does not appear in the group on ARdesk HD | `AR_HD` is missing in `AR_PROGRAM` |
 | It hangs when entering a function | A large array inside it: declare it `static` |
+| The data change, but the window does not | `AR_Redraw` is missing after changing them |
+| A control does nothing | Its function is 0, or `.form` is missing in the window |
 | A text of an array is wrong | With SDCC 3.6.0, a text put directly in a `void *` field: declare it first in its own array of letters |
+| The compiler rejects `{ text[1], 40 }` in an `AR_Field` ("pointer types incompatible" or "not a constant expression") | `text` is an array of two dimensions: write `&text[1][0]` |
 | The linker says that `__mulint` or similar names are missing | The SDCC library for the Z80 is missing: check its installation |
-| The linker says that `_sprintf` is missing | The SDCC library for the Z80 has been modified (this is sometimes done for Fusion-C): install the original one |
+| The linker says that `_sprintf` is missing | The SDCC library for the Z80 has been modified (this is sometimes done for Fusion-C): add `fusion.lib` or install the original one. See [SDCC and Fusion-C](start.md#fusionc) |
 | The library has been changed and nothing changes | Compile it again with `buildlib.bat` or `buildlib.sh` |

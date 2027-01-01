@@ -47,34 +47,7 @@ unsigned char picture;                  /* the whole picture */
 unsigned int piece_w = 48, piece_h = 18;    /* 192 x 72: a photo, on ARdesk */
 int left, top;                          /* where the board is */
 
-/* ---- The window -------------------------------------------------------- */
-
-#define ID_NEW      1
-#define ID_PICTURE  2
-#define ID_NUMBERS  3
-#define ID_ABOUT    4
-#define ID_QUIT     5
-
-#define SW_NUMBERS  AR_SWITCH(0)
 unsigned char numbers = 1;              /* the number of each piece is seen */
-
-static const AR_MenuItem game_items[] = {
-    { "New game", "^N", ID_NEW, 0 },
-    { "Picture...", "^O", ID_PICTURE, 0 },
-    { "Numbers", "^U", ID_NUMBERS, SW_NUMBERS },
-    AR_MENU_LINE,
-    { "About...", 0, ID_ABOUT, 0 },
-    { "Quit", 0, ID_QUIT, 0 },
-    AR_MENU_END
-};
-static const AR_Menu menus[] = {
-    { "Game", game_items },
-    { 0, 0 }
-};
-static AR_Window window = {
-    AR_CENTER, AR_CENTER, 232, 124, "Puzzle",
-    AR_W_MENUS + AR_W_STATUS + AR_W_MOVE, 0
-};
 
 /* n in decimal, in p; it returns where it ends */
 static char *number(char *p, unsigned int n)
@@ -126,15 +99,10 @@ static void draw_board(void)
 
 static void draw(void)
 {
-    AR_Rect r;
-
-    AR_GetInside(&r);
-    AR_FillRect(AR_C_WINDOW, 0, 0, r.width, r.height);
-    left = (r.width - SIDE * piece_w) / 2 & ~3;     /* (the texts, 4 by 4) */
-    top = (r.height - SIDE * piece_h) / 2;
+    left = (AR_inside.width - SIDE * piece_w) / 2 & ~3;     /* (the texts of ARdesk 2.0, 4 by 4) */
+    top = (AR_inside.height - SIDE * piece_h) / 2;
     AR_DrawFrame(AR_C_FRAME, left - 1, top - 1, SIDE * piece_w + 2, SIDE * piece_h + 2);
     draw_board();
-    show_status();
 }
 
 /* ---- The picture ------------------------------------------------------- */
@@ -232,7 +200,7 @@ static unsigned char slide(unsigned char to)
     return 1;
 }
 
-static void new_game(void)
+static void shuffle(void)
 {
     unsigned char i;
 
@@ -243,6 +211,13 @@ static void new_game(void)
         slide(any(4));
     moves = 0;
     playing = 1;
+}
+
+static void new_game(void)
+{
+    shuffle();
+    draw_board();
+    show_status();
 }
 
 /* The user moves a piece */
@@ -264,8 +239,9 @@ static void move(unsigned char to)
     AR_Message("You have done it!");
 }
 
-static void click(int x, int y)
+static void click(void)
 {
+    int x = AR_event.x, y = AR_event.y;
     unsigned char column, row, c, r;
 
     if (x < left || y < top || x >= left + SIDE * piece_w || y >= top + SIDE * piece_h)
@@ -284,89 +260,71 @@ static void click(int x, int y)
         move(3);
 }
 
-/* 1: the program ends */
-static unsigned char choose(unsigned int id)
+static void show_numbers(void)
 {
-    switch (id) {
-    case ID_NEW:
-        new_game();
-        draw_board();
-        show_status();
-        break;
-    case ID_PICTURE:
-        choose_picture();
-        break;
-    case ID_NUMBERS:
-        numbers = !numbers;
-        AR_SetSwitch(0, numbers ? AR_CHECKED : AR_ON);
-        draw_board();
-        break;
-    case ID_ABOUT:
-        AR_About("Puzzle");
-        break;
-    case ID_QUIT:
-        return 1;
-    }
-    return 0;
+    numbers = !numbers;
+    AR_SetSwitch(0, numbers ? AR_CHECKED : AR_ON);
+    draw_board();
 }
 
-/* The keys: an arrow moves the piece that can go that way */
-static unsigned char key(unsigned char code)
+static void about(void)
 {
-    switch (code) {
+    AR_About("Puzzle");
+}
+
+/* An arrow moves the piece that can go that way */
+static void key(void)
+{
+    switch (AR_event.code) {
     case AR_KEY_RIGHT:  move(0); break;
     case AR_KEY_LEFT:   move(1); break;
     case AR_KEY_DOWN:   move(2); break;
     case AR_KEY_UP:     move(3); break;
-    case AR_CTRL('N'):  return choose(ID_NEW);
-    case AR_CTRL('O'):  return choose(ID_PICTURE);
-    case AR_CTRL('U'):  return choose(ID_NUMBERS);
-    case AR_KEY_ESC:    return 1;
+    case AR_KEY_ESC:    AR_Quit(); break;
     }
-    return 0;
 }
+
+/* ---- The window -------------------------------------------------------- */
+
+static const AR_MenuItem game_items[] = {
+    { "New game", "^N", new_game, 0 },
+    { "Picture...", "^O", choose_picture, 0 },
+    { "Numbers", "^U", show_numbers, AR_SWITCH(0) },
+    AR_MENU_LINE,
+    { "About...", 0, about, 0 },
+    { "Quit", 0, AR_Quit, 0 },
+    AR_MENU_END
+};
+static const AR_Menu menus[] = {
+    { "Game", game_items },
+    { 0, 0 }
+};
+static AR_Window window = {
+    .title = "Puzzle",
+    .width = 232,
+    .height = 124,
+    .draw = draw,
+    .click = click,
+    .key = key,
+    .menus = menus,
+    .status = "Moves: 0"
+};
 
 void main(void)
 {
-    static AR_Event event;
-    unsigned char end = 0;
-    unsigned char win;
-
     if (AR_IsHD()) {
         piece_w = 80;                   /* 320 x 240 */
         piece_h = 60;
         window.width = 360;
         window.height = 336;
     }
-    /* (before the window: on ARdesk HD there is more room) */
     picture = AR_NewPicture(SIDE * piece_w, SIDE * piece_h);
-    win = AR_OpenWindow(&window);
-    if (picture == AR_FAILED || !win) {
-        AR_Message("There is not enough memory.");
-        return;
+    if (picture != AR_FAILED) {
+        draw_picture();
+        shuffle();
+        AR_SetSwitch(0, AR_CHECKED);
+        if (AR_Run(&window) == AR_OK)
+            return;
     }
-    AR_SetMenus(win, menus);
-    AR_SetSwitch(0, AR_CHECKED);
-    draw_picture();
-    new_game();
-    draw();
-    while (!end)
-        switch (AR_NextEvent(&event)) {
-        case AR_EV_DRAW:
-        case AR_EV_RESIZE:
-            draw();
-            break;
-        case AR_EV_CLICK:
-            click(event.x, event.y);
-            break;
-        case AR_EV_KEY:
-            end = key(event.code);
-            break;
-        case AR_EV_MENU:
-            end = choose(event.value);
-            break;
-        case AR_EV_CLOSE:
-            end = 1;
-            break;
-        }
+    AR_Message("There is not enough memory.");
 }

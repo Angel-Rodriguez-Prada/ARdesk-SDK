@@ -6,7 +6,7 @@
 
         .module ar_dialog
         .include "ar.inc"
-        .globl  _ar_result
+        .globl  _ar_result, _ar_tr
 
         .area   _CODE
 _AR_ShowDialog::
@@ -14,6 +14,8 @@ _AR_ShowDialog::
         pop     hl
         push    hl
         push    bc
+        ld      a, #TR_DIALOG
+        call    _ar_tr
         SIS     SIS_D_DIALOGO
         push    af
         call    _ar_result

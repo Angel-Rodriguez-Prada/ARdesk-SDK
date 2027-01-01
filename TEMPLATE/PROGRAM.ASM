@@ -1,10 +1,10 @@
 ; ARdesk - Copyright (c) 2026 Angel Rodriguez Prada <angel@msxclub.es>
 ; MIT License: see the file LICENSE-PROG.
 ;
-; PROGRAM.ASM - A template for an ARdesk program: the example in the
-; programming manual ("Complete example"). A window with a menu, a button
-; and a status line, which counts the clicks; it runs on ARdesk and on
-; ARdesk HD. To make your own: copy this folder, change the name and the
+; PROGRAM.ASM - A template for an ARdesk program: the first program of the
+; manual "Programming: getting started". A window with a menu, a button and a
+; status line, which counts the clicks; it runs on ARdesk and on ARdesk HD.
+; To make your own: copy this folder, change the name and the
 ; icon below, and write your program from "start:" on.
 ; Assemble it with ASSEMBLE.BAT (or assemble.sh): you get PROGRAM.ARP.
 ;
@@ -14,6 +14,7 @@
 ;   SIS EV_SIGUIENTE next event           SIS D_AVISO    show an alert
 ;   SIS SALIR        quit                 CTL MEDIDAS    get the sizes
 ;   CTL DIBUJA       draw a list of commands
+;   SIS V_EN         which window is at a point
 ;   Events: SE_IMAGEN frame, SE_CERRAR close, SE_MENU menu, SE_BOTON button,
 ;           SE_CLIC click, SE_DIBUJA redraw, SE_TAMANO resized, SE_TECLA key
 ;   Drawing: DO_RECT filled box, DO_MARCO frame, DO_TEXTO text, DO_FIN end;
@@ -118,6 +119,10 @@ loop:
     JR Z,finish
     JR loop
 .click:
+    SIS V_EN                    ; in the window? (HL = 0: outside)
+    LD A,H
+    OR L
+    JR Z,loop
     LD A,(digit)                ; from 0 to 9
     INC A
     CP '9'+1
@@ -165,9 +170,9 @@ txt_none:       DB "ARdesk 2.0 is needed",13,10,"$"
 ; The window: y and height are DB on the classic one and DW on the HD
 window_classic:
     DW 96                       ; x (a multiple of 4)
-    DB 40                       ; y
+    DB 36                       ; y
     DW 320                      ; width
-    DB 120                      ; height
+    DB 140                      ; height
     DW txt_title
     DB WIN_PARTS
     DW buttons
@@ -176,9 +181,9 @@ window_classic:
     DS 13                       ; (the scroll bars, 0, and its number)
 window_hd:
     DW 160                      ; x (a multiple of 8)
-    DW 120
+    DW 170
     DW 320
-    DW 160
+    DW 140
     DW txt_title
     DB WIN_PARTS
     DW buttons
@@ -188,7 +193,7 @@ window:         DS 30           ; the copy (27 on the classic one, 30 on the HD)
 
 menus:
     DB 1                        ; one menu
-    DW txt_file, 8, options     ; its title, its x and its options
+    DW txt_file, 16, options    ; its title, its x and its options
 options:                        ; text, shortcut, action, condition
     DW txt_greet, 0, ac_greet, 0
     DW 1, 0, 0, 0               ; a separator

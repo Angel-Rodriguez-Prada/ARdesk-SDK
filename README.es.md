@@ -14,8 +14,11 @@ ARdesk se encarga del ratón, las ventanas, los menús, los avisos, los ficheros
 |---|---|
 | [`C`](C) | La librería de C para el compilador SDCC: ficheros de cabecera, librería compilada, fuente y tres ejemplos |
 | [`INCLUDE`](INCLUDE) | Los ficheros del sistema para los programas en ensamblador |
-| [`PLANTILLA`](PLANTILLA) | Un programa completo en ensamblador, para partir de él (`TEMPLATE` es el mismo, en inglés) |
-| [`docs`](docs) | Los manuales: [programación en C](docs/c.es.md) y [programación en ensamblador](docs/assembly.es.md) |
+| [`PLANTILLA`](PLANTILLA) | El primer programa, en ensamblador, para partir de él (`TEMPLATE` es el mismo, en inglés) |
+| [`PROGRAMA-NUEVO.html`](PROGRAMA-NUEVO.html) | Una página para empezar un programa propio: se dibuja su ventana y se descarga el código, en C o en ensamblador. Se abre desde la copia descargada |
+| [`docs`](docs) | Los manuales: [empezar](docs/start.es.md), [programación en C](docs/c.es.md) y [programación en ensamblador](docs/assembly.es.md) |
+
+Empiece por [Programación: empezar](docs/start.es.md): qué se necesita, el primer programa en los dos lenguajes y las normas.
 
 Los programas necesitan **ARdesk 2.0 o posterior**, que se descarga de [msxclub.es](http://msxclub.es).
 
@@ -36,40 +39,28 @@ Esto es un programa entero:
 
 AR_PROGRAM("Mi programa", AR_CLASSIC + AR_HD);
 
-static const AR_Window window = {
-    AR_CENTER, AR_CENTER, 240, 80, "Mi programa", AR_W_MOVE
-};
-
 static void draw(void)
 {
     AR_DrawText(16, 16, "Hola");
 }
 
+static const AR_Window window = {
+    .title = "Mi programa",
+    .width = 240,
+    .height = 80,
+    .draw = draw
+};
+
 void main(void)
 {
-    AR_Event ev;
-
-    if (!AR_OpenWindow(&window))
-        return;
-    draw();
-    for (;;) {
-        switch (AR_NextEvent(&ev)) {
-        case AR_EV_DRAW:
-        case AR_EV_RESIZE:
-            draw();
-            break;
-        case AR_EV_CLOSE:
-            return;
-        }
-    }
+    AR_Run(&window);
 }
 ```
 
 ## El primer programa en ensamblador
 
 1. Instale [sjasmplus](https://github.com/z00m128/sjasmplus), con su carpeta en el PATH.
-2. Copie la carpeta `PLANTILLA` con otro nombre, al lado de `INCLUDE`.
-3. Ejecute `ENSAMBLA.BAT` (Windows) o `sh ensambla.sh` (Linux, Mac). Se obtiene `PROGRAMA.ARP`, que se copia al MSX como el de C.
+2. En la carpeta `PLANTILLA`, ejecute `ENSAMBLA.BAT` (Windows) o `sh ensambla.sh` (Linux, Mac). Se obtiene `PROGRAMA.ARP`, que se copia al MSX como el de C.
 
 ## Licencia
 

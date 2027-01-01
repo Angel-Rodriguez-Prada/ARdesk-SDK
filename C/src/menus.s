@@ -7,13 +7,16 @@
 
         .module ar_menus
         .include "ar.inc"
-        .globl  _ar_result
+        .globl  _ar_result, _ar_which, _ar_tr, _ar_windows
 
 MENUS_MAX       = 8
 
         .area   _DATA
 table:  .ds     1 + MENUS_MAX * 6
 next_x: .ds     2
+window: .ds     2
+_ar_menus::     .ds     2
+_ar_menus_win:: .ds     1
 
         .area   _CODE
 _AR_SetMenus::
@@ -22,6 +25,47 @@ _AR_SetMenus::
         ld      e, (hl)
         inc     hl
         ld      d, (hl)
+        dec     hl
+        dec     hl
+        ld      l, (hl)
+        call    _ar_which
+_ar_set_menus::                         ; HL = la ventana, DE = los menús
+        ld      a, l                    ; ¿la hay?
+        cp      a, #WINDOWS
+        jr      NC, 2$
+        ld      (window), hl
+        ld      bc, #_ar_windows
+        add     hl, hl
+        add     hl, bc
+        ld      a, (hl)
+        inc     hl
+        or      a, (hl)
+        jr      NZ, 3$
+2$:
+        ld      a, #E_SERVICIO
+        scf
+        jp      _ar_result
+3$:
+        ld      hl, (window)
+        ld      a, d                    ; quitarlos: solo los suyos
+        or      a, e
+        jr      NZ, 4$
+        ld      a, (_ar_menus_win)
+        cp      a, l
+        ld      a, #0
+        jp      NZ, _ar_result          ; (con A = 0: _ar_result, sin carry)
+4$:
+        ld      (_ar_menus), de         ; (los atajos: run.s)
+        ex      de, hl
+        ld      a, #TR_MENUS
+        call    _ar_tr
+        ex      de, hl
+        ld      a, d
+        or      a, e
+        jr      Z, 1$
+        ld      a, l
+1$:
+        ld      (_ar_menus_win), a
         ld      a, d
         or      a, e
         jr      Z, set                  ; (0: sin menús)
@@ -82,9 +126,6 @@ last:
         pop     de
         ld      de, #table
 set:
-        ld      hl, #2
-        add     hl, sp
-        ld      l, (hl)
-        ld      h, #0
+        ld      hl, (window)
         SIS     SIS_V_MENUS
         jp      _ar_result

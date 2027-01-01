@@ -38,13 +38,20 @@ set RELS=%RELS% "%REL%"
 goto next
 :link
 sdcc -mz80 %SDCC_LINK% --no-std-crt0 --code-loc 0x0100 --data-loc 0 -o "%WORK%\%NAME%.ihx" "%LIBDIR%\crt0.rel" %RELS% "%LIBDIR%\ardesk.lib" || exit /b 1
-rem Cabe? El programa y sus variables, hasta C000h (con SDCC 3.6.0, las
-rem direcciones del mapa vuelven a empezar en 64 KB)
+rem Cabe? El programa y sus variables, hasta C000h. Con SDCC 3.6.0, las
+rem direcciones del mapa vuelven a empezar en 64 KB: las variables de los
+rem .rel, tambien sumadas
 set END=
 for /f "usebackq tokens=1,2" %%A in ("%WORK%\%NAME%.map") do (
     if "%%B"=="s__HEAP" set /a END=0x%%A
     if "%%B"=="s__DATA" set /a DATA=0x%%A
 )
+set VARS=0
+for %%R in (%RELS%) do if /i "%%~xR"==".rel" for /f "usebackq tokens=1,2,4" %%A in (%%R) do (
+    if "%%A %%B"=="A _DATA" set /a VARS+=0x%%C
+    if "%%A %%B"=="A _INITIALIZED" set /a VARS+=0x%%C
+)
+if %VARS% gtr 49152 goto toobig
 if %END% gtr 49152 goto toobig
 if %END% lss %DATA% goto toobig
 makebin -p -s 65536 "%WORK%\%NAME%.ihx" "%ARP%" || exit /b 1

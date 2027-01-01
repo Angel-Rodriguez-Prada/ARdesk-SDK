@@ -33,6 +33,8 @@ VID_BYTE    EQU VID_DIR+15  ; escribe el byte A. Conserva BC, DE, HL
 VID_RECIBE  EQU VID_DIR+18  ; A = el byte siguiente. Conserva BC, DE, HL
 VID_MODO    EQU VID_DIR+21  ; la pantalla de ARdesk: A = 0, apagada; 1, como
                             ; estaba (encendida). Sale con el VDP esperado.
+                            ; B = el idioma (cfg_idioma), para el aviso de la
+                            ; pantalla del MSX (vid_aviso.inc: el V9938, nada).
                             ; Cambia AF, BC, HL
 VID_ENCIENDE EQU VID_DIR+24 ; enciende la pantalla. Cambia AF
 VID_PALETA  EQU VID_DIR+27  ; los colores 0 a B-1, de HL (2 bytes por color,

@@ -6,7 +6,7 @@
 
         .module ar_scroll
         .include "ar.inc"
-        .globl  _ar_result
+        .globl  _ar_result, _ar_which, _ar_tr
 
         .area   _CODE
 _AR_SetScroll::
@@ -15,6 +15,10 @@ _AR_SetScroll::
         jp      _ar_result
 _AR_SetButtons::
         call    params
+        ex      de, hl
+        ld      a, #TR_BUTTONS
+        call    _ar_tr
+        ex      de, hl
         SIS     SIS_V_BOTONES
         jp      _ar_result
 params:                                 ; HL = la ventana, DE = el segundo
@@ -26,5 +30,4 @@ params:                                 ; HL = la ventana, DE = el segundo
         ld      hl, #4
         add     hl, sp
         ld      l, (hl)
-        ld      h, #0
-        ret
+        jp      _ar_which

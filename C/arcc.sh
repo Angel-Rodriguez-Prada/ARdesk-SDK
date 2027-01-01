@@ -37,11 +37,20 @@ done
 # (crt0, el primero: el programa empieza en 0100h; las variables, detrás del
 # código. La cabecera está en la dirección 0: el binario entero es el .ARP)
 sdcc -mz80 $SDCC_LINK --no-std-crt0 --code-loc 0x0100 --data-loc 0 -o "$T/$N.ihx" "$LIB/crt0.rel" "$@" "$LIB/ardesk.lib"
-# ¿Cabe? El programa y sus variables, hasta C000h (con SDCC 3.6.0, las
-# direcciones del mapa vuelven a empezar en 64 KB)
+# ¿Cabe? El programa y sus variables, hasta C000h. Con SDCC 3.6.0, las
+# direcciones del mapa vuelven a empezar en 64 KB: las variables de los .rel,
+# también sumadas
 hex() { echo $((0x$(tr -d '\r' < "$T/$N.map" | awk -v s="$1" '$2 == s { print $1; exit }'))); }
 END=$(($(hex s__HEAP) + $(hex l__HEAP)))
-if [ $END -gt 49152 ] || [ $END -lt $(hex s__DATA) ]; then
+VARS=0
+for f in "$@"; do
+    case "$f" in *.rel)
+        for v in $(tr -d '\r' < "$f" | awk '$1 == "A" && ($2 == "_DATA" || $2 == "_INITIALIZED") { print $4 }'); do
+            VARS=$((VARS + 0x$v))
+        done ;;
+    esac
+done
+if [ $VARS -gt 49152 ] || [ $END -gt 49152 ] || [ $END -lt $(hex s__DATA) ]; then
     echo "$ARP: too big. The program and its variables must end before C000h" >&2
     exit 1
 fi

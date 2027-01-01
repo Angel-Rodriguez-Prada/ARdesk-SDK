@@ -51,6 +51,14 @@ move:
         push    de
         ld      hl, #4
         add     hl, sp
+        ld      a, (hl)                 ; (0: AR_GetSegment no lo dio; para el
+        or      a, a                    ; sistema, 0 es la memoria del programa)
+        jr      NZ, 7$
+        pop     de
+        ld      a, #E_MEMORY
+        scf
+        jp      _ar_result
+7$:
         ld      e, c
         ld      d, b
         ld      bc, #3

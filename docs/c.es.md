@@ -2,50 +2,42 @@
 
 [ARdesk SDK](../README.es.md) · [English](c.md)
 
-La librería para hacer programas de ARdesk en C, con el compilador SDCC: cómo se empieza, todas las funciones y sus normas.
-
-Para empezar desde cero, el curso [Programa para ARdesk en C](http://msxclub.es/cursos/c-ardesk), en msxclub.es.
+La librería para hacer programas de ARdesk en C, con el compilador SDCC: todas las funciones, sus límites y sus normas.
 
 ## Capítulos
 
 1. [Programar para ARdesk en C](#intro)
-2. [El primer programa](#primero)
+2. [Compilar un programa](#primero)
 3. [El programa](#programa)
-4. [Las ventanas](#ventanas)
-5. [Los eventos](#eventos)
-6. [Los menús](#menus)
-7. [Los controles](#controles)
-8. [Listas y pestañas](#listas)
-9. [Avisos y diálogos](#avisos)
-10. [Dibujar](#dibujar)
-11. [Las imágenes](#imagenes)
-12. [Los ficheros](#ficheros)
-13. [Portapapeles, impresora y memoria](#datos)
-14. [Un programa para las dos versiones](#dos-versiones)
-15. [Solo en ARdesk HD](#solo-hd)
-16. [Con otras librerías](#otras)
-17. [Normas y límites](#normas)
+4. [La ventana y sus funciones](#ventanas)
+5. [Los menús](#menus)
+6. [Los controles](#controles)
+7. [Listas y pestañas](#listas)
+8. [Avisos y diálogos](#avisos)
+9. [El programa en otros idiomas](#idiomas)
+10. [Deshacer y rehacer](#deshacer)
+11. [Dibujar](#dibujar)
+12. [Las imágenes](#imagenes)
+13. [Los ficheros](#ficheros)
+14. [Imprimir](#imprimir)
+15. [Portapapeles, sonido y memoria](#datos)
+16. [La red](#red)
+17. [Un programa para las dos versiones](#dos-versiones)
+18. [Solo en ARdesk HD](#solo-hd)
+19. [Con otras librerías](#otras)
+20. [Normas y límites](#normas)
 
 <a id="intro"></a>
 
 ## Programar para ARdesk en C
 
-Este manual describe la librería de C de ARdesk: ventanas, menús, controles, listas, avisos, dibujo, ficheros, portapapeles, impresora y memoria. Está dirigido a quien sabe programar en C; no es necesario conocer el ensamblador del Z80 ni las llamadas del sistema.
+Este manual describe la librería de C de ARdesk: ventanas, menús, controles, listas, avisos, dibujo, ficheros, portapapeles, impresora, sonido, red y memoria. Está dirigido a quien sabe programar en C; no es necesario conocer el ensamblador del Z80 ni las llamadas del sistema.
 
-Un programa hecho con la librería es un solo fichero .ARP que vale para las dos versiones de ARdesk:
+El programa describe su ventana y escribe una función para cada cosa: dibujar, un clic, una opción de un menú. La librería abre la ventana, atiende al usuario y llama a cada función cuando corresponde.
 
-| Versión | Pantalla | Colores |
-|---|---|---|
-| **ARdesk** (la clásica) | MSX2, 512 x 212 puntos | 4 (16 con V9968 o V9990) |
-| **ARdesk HD** | V9990, 640 x 480 puntos | 16 |
+Lea antes [Programación: empezar](start.es.md): qué es un programa de ARdesk, qué se necesita, el primer programa, las normas y la licencia.
 
-<a id="necesita"></a>
-
-### Lo que se necesita
-
-- **SDCC**, el compilador de C, versión 3.6.0 o posterior: [https://sdcc.sourceforge.net](https://sdcc.sourceforge.net). La librería está probada con las versiones 3.6.0 y 4.6.0. Sus programas (`sdcc`, `makebin`) deben estar en el PATH.
-- **El paquete de programación de ARdesk**, `ARDESK-PROG.ZIP`. La librería está en su carpeta `C`.
-- **ARdesk 2.0 o posterior**, en un MSX o en un emulador, para probar el programa.
+Un programa hecho con la librería vale para ARdesk y para ARdesk HD con el mismo fichero .ARP (ver [Un programa para las dos versiones](#dos-versiones)).
 
 <a id="carpeta"></a>
 
@@ -66,35 +58,9 @@ Un programa hecho con la librería es un solo fichero .ARP que vale para las dos
 
 Todos los nombres de la librería empiezan por `AR_` (los de uso interno, por `_ar_`), para que no coincidan con los del programa ni con los de otras librerías. Los nombres y los comentarios de `ardesk.h` están en inglés.
 
-<a id="licencia"></a>
-
-### La licencia
-
-La librería y sus ejemplos tienen la licencia MIT (`LICENSE-PROG.TXT`). Los programas hechos con ella son de su autor, gratis o de pago.
-
 <a id="primero"></a>
 
-## El primer programa
-
-<a id="compilar"></a>
-
-### Compilar el ejemplo
-
-En Windows, haga doble clic en `compile.bat`, dentro de `examples\hello`. En Linux y Mac, ejecute `sh compile.sh` en la misma carpeta. El resultado es `HELLO.ARP`. Si aparece un error, consulte [Si algo falla](#fallos).
-
-Para ponerlo en el MSX:
-
-1. Copie `HELLO.ARP` en la carpeta de un grupo de ARdesk: `APLICAC`, `UTILIDAD`, `INTERNET` o `JUEGOS`. El nombre del fichero tiene 8 letras como máximo.
-2. Abra ese grupo. El programa aparece con su nombre y su icono.
-3. Abra el programa con un doble clic.
-
-![El ejemplo hello en ARdesk](img/hello.png)
-
-*El ejemplo hello en ARdesk*
-
-![El mismo fichero en ARdesk HD](img/hellohd.png)
-
-*El mismo fichero en ARdesk HD*
+## Compilar un programa
 
 <a id="minimo"></a>
 
@@ -105,58 +71,43 @@ Para ponerlo en el MSX:
 
 AR_PROGRAM("Mi programa", AR_CLASSIC + AR_HD);
 
-static const AR_Window window = {
-    AR_CENTER, AR_CENTER, 240, 80, "Mi programa", AR_W_MOVE
-};
-
 static void draw(void)
 {
     AR_DrawText(16, 16, "Hola");
 }
 
+static const AR_Window window = {
+    .title = "Mi programa",
+    .width = 240,
+    .height = 80,
+    .draw = draw
+};
+
 void main(void)
 {
-    AR_Event ev;
-
-    if (!AR_OpenWindow(&window))
-        return;
-    draw();
-    for (;;) {
-        switch (AR_NextEvent(&ev)) {
-        case AR_EV_DRAW:
-        case AR_EV_RESIZE:
-            draw();
-            break;
-        case AR_EV_CLOSE:
-            return;
-        }
-    }
+    AR_Run(&window);
 }
 ```
 
 - `AR_PROGRAM` pone el nombre del programa y las versiones de ARdesk para las que es.
-- `main` empieza con la pantalla de ARdesk ya abierta. Al volver de `main` se vuelve al escritorio.
-- `AR_OpenWindow` abre la ventana. Si no puede, devuelve 0.
-- `AR_NextEvent` espera a que ocurra algo y dice qué ha sido: una tecla, un clic, una opción de un menú, la petición de repetir el dibujo.
+- `window` describe la ventana: su título, sus medidas y las funciones del programa. Lo que no se pone, no lo tiene.
+- `draw` dibuja lo de dentro de la ventana. ARdesk la llama cada vez que hace falta: al abrir la ventana, o cuando otra deja de taparla.
+- `AR_Run` abre la ventana y atiende al usuario hasta que se cierra. Al volver de `main` se vuelve al escritorio.
 
-ARdesk se encarga del ratón, los menús, los bordes de las ventanas y las barras. El programa solo dibuja lo de dentro de su ventana, y debe poder repetir ese dibujo cada vez que ARdesk lo pida.
-
-Para probarlo, guárdelo como `miprog.c` en la carpeta `C`, abra allí la línea de órdenes y compílelo con `arcc.bat MIPROG.ARP miprog.c` (Windows) o `sh arcc.sh MIPROG.ARP miprog.c` (Linux y Mac). Después, copie `MIPROG.ARP` al MSX.
+La ventana se cierra con su cuadro de cierre o con ESC. Para ponerlo en ARdesk, ver [Ponerlo en ARdesk](start.es.md#poner).
 
 <a id="nuevo"></a>
 
-### Hacer un programa nuevo
+### Desde la línea de órdenes
 
-1. Copie la carpeta `examples\hello` con otro nombre, al lado de `hello`.
-2. En `compile.bat` (o `compile.sh`), cambie `HELLO.ARP` y `hello.c` por los nombres del programa nuevo.
-3. Cambie el nombre en `AR_PROGRAM` (12 letras como máximo) y dibuje el icono (ver [El icono](#icono)).
-
-Para compilar desde la línea de órdenes, en la carpeta `C`:
+En la carpeta `C`:
 
 ```
 arcc.bat MIPROG.ARP uno.c dos.c
 sh arcc.sh MIPROG.ARP uno.c dos.c
 ```
+
+`arcc.bat` es para Windows y `arcc.sh`, para Linux y Mac. Los errores más comunes están en [Si algo falla](#fallos).
 
 - El primer nombre es el del programa; detrás van sus ficheros `.c` y, si las hay, otras librerías (`.rel` o `.lib`).
 - La variable `SDCC_FLAGS` añade opciones al compilar (por ejemplo, `-Icarpeta` o `--opt-code-size`), y `SDCC_LINK`, al enlazar.
@@ -166,7 +117,7 @@ Solo entran en el programa las funciones de la librería que se usan.
 
 <a id="tasks"></a>
 
-### El segundo ejemplo
+### El ejemplo tasks
 
 `examples\tasks` es un programa completo, una lista de tareas: menús, un campo para escribir, una lista con casillas, abrir y guardar, el portapapeles y la impresora. Se compila igual que `hello`.
 
@@ -176,7 +127,7 @@ Solo entran en el programa las funciones de la librería que se usan.
 
 <a id="puzzle"></a>
 
-### El tercer ejemplo
+### El ejemplo puzzle
 
 `examples\puzzle` es un puzle con una imagen: la del programa o la de un fichero que elige el usuario. Muestra cómo se guarda una imagen, cómo se dibujan sus partes y cómo se elige el tamaño de la ventana en cada versión.
 
@@ -200,14 +151,17 @@ Solo entran en el programa las funciones de la librería que se usan.
 | `AR_HD` | También para ARdesk HD |
 | `AR_NETWORK` | Necesita la red |
 | `AR_FULLSCREEN` | Se queda con la pantalla entera |
+| `AR_NO_V9990` | No funciona en la pantalla de una V9990: con ella, ARdesk no lo muestra en su grupo |
 
-Sin `AR_FULLSCREEN`, el programa es una ventana más sobre el escritorio. Es lo recomendado: se abre antes y, al pulsar fuera de su ventana, se vuelve al escritorio sin cerrarlo.
+Sin `AR_FULLSCREEN`, el programa es una ventana más sobre el escritorio. Es lo recomendado (ver [De ventana o de pantalla entera](start.es.md#ventana-pantalla)).
+
+> **Nota:** Un programa que dibuja solo con la librería funciona con todas las tarjetas: no le ponga `AR_NO_V9990`. Es para el que escribe por su cuenta en la memoria de vídeo del V9938.
 
 <a id="icono"></a>
 
 ### El icono
 
-El icono tiene 20 filas de 32 puntos. Se dibuja en el fuente, con los puntos de 4 en 4: `_` transparente, `X` negro, `O` blanco y `G` gris. Sin él, el programa sale con el icono general.
+El icono se dibuja en el fuente, con 20 filas de `AR_ROW` y los puntos de 4 en 4. Las letras de cada color están en [El icono](start.es.md#icono). Sin él, el programa sale con el icono general.
 
 ```
 #include "ardesk_icon.h"
@@ -219,8 +173,6 @@ AR_ICON = {
     /* ... hasta 20 filas */
 };
 ```
-
-ARdesk HD usa para estos programas su icono general.
 
 <a id="cabecera"></a>
 
@@ -273,12 +225,28 @@ Para que ARdesk abra con el programa los ficheros de un tipo, añada una línea 
 TSK C:\TASKS\TASKS.ARP
 ```
 
+<a id="siguiente"></a>
+
+### Abrir otro programa al terminar
+
+`AR_OpenNext` indica el programa que ARdesk abre cuando termina este, y el fichero que le da:
+
+```
+static void edit_notes(void)
+{
+    if (!AR_OpenNext("APLICAC\\AREDIT.ARP", notes_path))
+        AR_Quit();
+}
+```
+
+El programa se da con su carpeta, desde la de ARdesk; el fichero, con su ruta entera, o 0 si no hay. 79 letras como máximo; con un fichero, 78 entre los dos. `AR_ERR_NAME`: no caben.
+
 <a id="memoria"></a>
 
 ### La memoria
 
 - El programa y sus variables ocupan desde 0100h hasta BFFFh: algo menos de 48 KB. Si no cabe, al abrirlo sale un aviso y se vuelve al escritorio.
-- Las variables empiezan a 0 o con el valor que se les dé, como en cualquier programa de C.
+- Las variables se inicializan: a 0 o con su valor.
 - **La pila es pequeña** (la del sistema, que también la usa). Las tablas y los textos largos se declaran `static` o fuera de las funciones, no dentro.
 - No use `malloc`: reserve tablas fijas o use un bloque (ver [Datos grandes: los bloques](#bloques)).
 
@@ -300,6 +268,9 @@ Las funciones que «devuelven un error» dan 0 (`AR_OK`) si todo ha ido bien, o 
 | 7 | `AR_ERR_DISK` | Sin disco, protegido contra escritura... |
 | 8 | `AR_ERR_EXISTS` | Ya existe |
 | 9 | `AR_ERR_NAME` | El nombre, la ruta o la unidad no son válidos |
+| 10 | `AR_ERR_NET` | No hay red |
+| 11 | `AR_ERR_HOST` | El otro ordenador no contesta |
+| 12 | `AR_ERR_CLOSED` | La conexión está cerrada |
 
 <a id="textos"></a>
 
@@ -323,9 +294,13 @@ El MSX no tiene las demás mayúsculas con tilde: se escriben sin ella.
 | Función | Qué hace |
 |---|---|
 | `unsigned char AR_IsHD(void)` | 1 en ARdesk HD, 0 en ARdesk |
-| `unsigned char AR_GetVersion(void)` | La versión del sistema: 8, ARdesk 2.0; 9, ARdesk 2.1 |
+| `unsigned char AR_GetVersion(void)` | La versión del sistema: 8, ARdesk 2.0; 9 o más, los errores de `AR_ChooseFile` los muestra ARdesk. No dice si un programa se puede minimizar |
 | `unsigned char AR_GetLanguage(void)` | El idioma elegido: 0 español, 1 inglés, 2 gallego, 3 euskera, 4 alemán, 5 neerlandés, 6 catalán, 7 francés, 8 portugués |
-| `void AR_Exit(void)` | Vuelve a ARdesk desde cualquier sitio del programa. No regresa |
+| `void AR_GetTime(AR_Time *time)` | La fecha y la hora del MSX |
+| `unsigned char AR_OpenNext(const char *program, const char *file)` | El programa que se abre al terminar este. Devuelve un error |
+| `void AR_Exit(void)` | Vuelve a ARdesk en el momento, desde cualquier sitio del programa. No regresa. Lo normal es `AR_Quit` |
+
+`AR_Time` contiene `year`, `month`, `day`, `weekday` (de 0, domingo, a 6, sábado), `hour`, `minute` y `second`.
 
 La variable `AR_screen` contiene las medidas de la pantalla:
 
@@ -343,55 +318,167 @@ La variable `AR_screen` contiene las medidas de la pantalla:
 
 <a id="ventanas"></a>
 
-## Las ventanas
+## La ventana y sus funciones
 
 <a id="describir"></a>
 
 ### Describir una ventana
 
 ```
-#define ID_NEW   1
-#define ID_QUIT  2
+static unsigned char points;
+
+static void draw_points(void)
+{
+    static char text[] = "Puntos: 0";
+
+    text[8] = '0' + points % 10;
+    AR_DrawText(16, 16, text);
+}
+
+static void add_point(void)
+{
+    points++;
+    AR_Redraw();                    /* dibujar otra vez, ahora */
+}
 
 static const AR_Button buttons[] = {
-    { "Nuevo", ID_NEW },
-    { "Salir", ID_QUIT },
+    { "Sumar", add_point },
+    { "Salir", AR_Quit },
     { 0, 0 }                        /* el final */
 };
 
-static const AR_Window window = {
-    AR_CENTER, AR_CENTER,           /* x, y */
-    320, 130,                       /* ancho y alto, con los bordes */
-    "Mi ventana",
-    AR_W_BUTTONS + AR_W_STATUS + AR_W_MOVE,
-    buttons
+static const AR_Window points_window = {
+    .title = "Puntos",
+    .width = 240,
+    .height = 100,
+    .draw = draw_points,
+    .click = add_point,
+    .buttons = buttons,
+    .status = "Pulse dentro de la ventana"
 };
 ```
 
+Cada campo se escribe con su nombre, en cualquier orden. Los que no se ponen valen 0: la ventana no tiene esa pieza, o no atiende eso.
+
 | Campo | Contenido |
 |---|---|
-| `x`, `y` | La esquina, en puntos de la pantalla. `AR_CENTER`: en el centro. La x, múltiplo de 8 |
+| `title` | El título |
 | `width`, `height` | El ancho y el alto de la ventana entera. El ancho, múltiplo de 8 |
-| `title` | El título; 0, sin él |
-| `parts` | Las piezas, sumadas (la tabla siguiente) |
-| `buttons` | Los botones; 0, sin ellos |
+| `x`, `y` | La esquina, en puntos de la pantalla. 0 o sin poner: en el centro. `AR_EDGE`: en el borde. La x, múltiplo de 8 |
+| `buttons` | Una fila de botones bajo el título, cada uno con su función |
+| `menus` | Los menús: ver [Los menús](#menus) |
+| `form` | Los controles: ver [Los controles](#controles) |
+| `list`, `tabs` | Una lista y unas pestañas: ver [Listas y pestañas](#listas) |
+| `status` | La línea de estado, abajo. `""`: vacía |
+| `parts` | Otras piezas, sumadas (más abajo) |
+| `background` | El color del fondo. 0: el de las ventanas. `AR_NO_BACKGROUND`: no se rellena, y `draw` lo dibuja todo |
 | `min_width`, `min_height` | Lo mínimo, si se puede cambiar de tamaño |
-| `v_total`, `v_view`, `v_pos` | La barra vertical: el total, lo que se ve y la posición |
+| `v_total`, `v_view`, `v_pos` | La barra vertical: ver [Las barras de desplazamiento](#barras) |
 | `h_total`, `h_view`, `h_pos` | La barra horizontal, igual |
 
-Los campos del final que no se usan se pueden omitir.
+Y sus funciones, todas de la forma `void nombre(void)` (el tipo `AR_Function`):
+
+| Campo | Cuándo se llama | Lo que hay en `AR_event` |
+|---|---|---|
+| `draw` | Hay que dibujar lo de dentro. El fondo ya está rellenado; los controles, las listas y las pestañas se dibujan solos, después |  |
+| `click` | El botón izquierdo del ratón, fuera de los controles | `x`, `y`, desde lo de dentro de la ventana; `screen_x`, `screen_y`, en la pantalla |
+| `right_click` | El botón derecho, en cualquier sitio de dentro | Lo mismo |
+| `key` | Una tecla que no es de un campo ni de un menú | `code`: ver [Las teclas](#teclas) |
+| `frame` | Ha pasado una imagen de la pantalla (1/50 o 1/60 de segundo) y no hay nada más que atender: para animar |  |
+| `scroll` | El usuario ha movido una barra de desplazamiento | `code`: 0 vertical, 1 horizontal; `value`: la posición nueva |
+| `close` | El usuario quiere cerrar la ventana: ver [Cerrar la ventana y terminar](#cerrar) |  |
+| `restore` | Un programa con `AR_FULLSCREEN` vuelve de estar minimizado: ver [Minimizar](#minimizar) |  |
+
+`AR_event` es una variable de la librería (del tipo `AR_Event`) que dice qué ha pasado. Se lee en la función a la que ARdesk acaba de llamar.
+
+Las piezas de `parts`:
 
 | Pieza | Significado |
 |---|---|
-| `AR_W_BUTTONS` | Una fila de botones bajo el título |
-| `AR_W_STATUS` | Una línea de estado, abajo |
 | `AR_W_VSCROLL`, `AR_W_HSCROLL` | Las barras de desplazamiento |
-| `AR_W_MOVE` | Se puede mover |
-| `AR_W_RESIZE` | Se puede cambiar de tamaño |
-| `AR_W_MENUS` | Una barra de menús |
+| `AR_W_RESIZE` | El usuario puede cambiar el tamaño |
+| `AR_W_FIXED` | El usuario no puede moverla |
 | `AR_W_NO_FRAME` | Sin marco |
+| `AR_W_BUTTONS`, `AR_W_STATUS`, `AR_W_MENUS` | El sitio para los botones, la línea de estado o los menús, si se ponen después de abrirla. Con `buttons`, `status` o `menus` no hacen falta |
 
-> **Nota:** El título, los botones y los demás textos se quedan en la memoria del programa: no se pueden borrar ni reutilizar mientras la ventana está abierta. Para cambiarlos, `AR_SetTitle` y `AR_SetButtons`.
+> **Nota:** La ventana, sus textos y sus tablas se quedan en la memoria del programa y se leen cada vez: declárelos fuera de las funciones, o `static`. Si la ventana no es `const`, el programa puede cambiarla mientras está abierta (otra función, otro formulario) y llamar a `AR_Redraw`.
+
+<a id="redibujar"></a>
+
+### Dibujar cuando hace falta
+
+- La función `draw` dibuja siempre todo lo de dentro, con los datos que tenga el programa en ese momento. ARdesk recorta lo que no se ve.
+- Cuando los datos cambian, se llama a `AR_Redraw`: rellena el fondo, llama a `draw` y dibuja los controles, en el momento. Si la ventana tiene otra encima, se dibuja en cuanto le toca. Dentro de la propia función `draw` no hace nada.
+- Si solo cambia una parte pequeña, se puede dibujar esa parte directamente, desde cualquier función.
+- Con `AR_W_RESIZE` y sin barras de desplazamiento, el cuadro para cambiar el tamaño está dentro de la ventana: no dibuje en los 16 x 16 puntos de abajo a la derecha.
+- `AR_inside` (del tipo `AR_Rect`) contiene las medidas de lo de dentro de la ventana: `width` y `height`, lo que hay para dibujar, y `x` e `y`, dónde está en la pantalla. Está al día siempre que la ventana es la de arriba, también si el usuario cambia el tamaño.
+- Dentro de `draw` solo se dibuja: no abra ventanas ni avisos, ni llame a `AR_Update`, `AR_Working` o `AR_WaitKey`.
+
+<a id="cerrar"></a>
+
+### Cerrar la ventana y terminar
+
+Sin una función `close`, el cuadro de cierre y ESC cierran la ventana. Con ella, decide el programa: puede preguntar antes, con `AR_AskSave` (ver [Avisos y diálogos](#avisos)).
+
+```
+static void ask_and_quit(void)          /* .close, y la opción Salir */
+{
+    if (changed)
+        switch (AR_AskSave("NOTAS.TXT")) {
+        case AR_SAVE:
+            if (!save_document())
+                return;                 /* no se ha guardado: seguir */
+            break;
+        case AR_CANCEL:
+            return;
+        }
+    AR_Quit();
+}
+```
+
+- `AR_Quit` termina el programa cuando acaba la función que la llama. Se puede poner directamente en un botón o en un menú.
+- El programa termina también cuando el usuario cierra la primera ventana, si no tiene función `close`, y cuando se cierra la última.
+- Con una función `key`, ESC llega a ella y no cierra la ventana.
+
+<a id="minimizar"></a>
+
+### Minimizar
+
+Un programa se puede minimizar desde ARdesk 2.1, en la versión clásica (ver [Minimizar](start.es.md#minimizar)). Mientras tanto no se ejecuta.
+
+- **Un programa de ventana** (sin `AR_FULLSCREEN`) no tiene que hacer nada: vuelve como estaba.
+- **Un programa con `AR_FULLSCREEN`** pierde sus imágenes guardadas (ver [Las imágenes](#imagenes)). Si las usa, las hace otra vez en la función `restore` de la ventana. Los menús y las ventanas los repone la librería, que después llama a `draw`.
+
+```
+static unsigned char map;
+
+static void make_map(void)
+{
+    map = AR_NewPicture(256, 160);
+    if (map == AR_FAILED)
+        return;
+    AR_DrawInto(map);
+    AR_FillRect(AR_WHITE, 0, 0, 256, 160);
+    AR_FillEllipse(AR_DARK_GRAY, 128, 80, 100, 50);
+    AR_DrawInto(AR_THE_WINDOW);
+}
+
+static void draw_map(void)
+{
+    if (map != AR_FAILED)
+        AR_DrawPicture(map, 0, 0, 16, 8, 256, 160);
+}
+
+static const AR_Window map_window = {
+    .title = "Mapa", .width = 496, .height = 190,
+    .draw = draw_map,
+    .restore = make_map                 /* la misma que al empezar */
+};
+```
+
+En `restore` no hace falta soltar las imágenes: pídalas de nuevo con `AR_NewPicture`. Puede ejecutarse dentro de `AR_Working`, `AR_Update` o `AR_WaitKey`. Si el programa tiene varias ventanas abiertas, se llama a la de cada una.
+
+En ARdesk 2.0 y en ARdesk HD no se minimiza y `restore` no se ejecuta: el mismo programa vale para todos.
 
 <a id="fun-ventanas"></a>
 
@@ -399,14 +486,18 @@ Los campos del final que no se usan se pueden omitir.
 
 | Función | Qué hace |
 |---|---|
-| `unsigned char AR_OpenWindow(const AR_Window *window)` | Abre la ventana y devuelve su número, de 1 a 8. 0: no se ha podido (`AR_error`) |
-| `unsigned char AR_CloseWindow(unsigned char window)` | La cierra. Devuelve un error |
-| `unsigned char AR_RedrawWindow(unsigned char window)` | Pide que se dibuje otra vez: llega `AR_EV_DRAW`. 0: toda la pantalla |
+| `unsigned char AR_Run(const AR_Window *window)` | Abre la ventana y atiende al usuario hasta que el programa termina. 0: con las que ya estén abiertas. Devuelve un error si no se ha podido abrir |
+| `void AR_Quit(void)` | Termina el programa, al acabar la función que la llama |
+| `void AR_Redraw(void)` | Dibuja otra vez lo de dentro de la ventana, ahora |
+| `unsigned char AR_OpenWindow(const AR_Window *window)` | Abre otra ventana, encima, con sus propias funciones. Devuelve su número, de 1 a 8. 0: no se ha podido (`AR_error`) |
+| `unsigned char AR_CloseWindow(unsigned char window)` | La cierra. Devuelve un error. Si era la única, el programa termina, salvo que esa misma función abra otra |
+| `unsigned char AR_RedrawWindow(unsigned char window)` | Pide que se dibuje otra ventana, cuando le toque. 0: toda la pantalla |
 | `unsigned char AR_SetTitle(unsigned char window, const char *title)` | Cambia el título |
 | `unsigned char AR_SetButtons(unsigned char window, const AR_Button *buttons)` | Cambia los botones. 0: ninguno |
-| `unsigned char AR_SetStatus(const char *text)` | Escribe la línea de estado de la ventana de arriba. 0: vacía. El texto no se copia: tiene que ser `static` o de fuera de las funciones |
+| `unsigned char AR_SetStatus(const char *text)` | Cambia la línea de estado. 0: vacía. El texto no se copia: tiene que ser `static` o de fuera de las funciones |
 | `unsigned char AR_SetScroll(unsigned char window, const AR_Scroll *scroll)` | Cambia las barras de desplazamiento |
-| `unsigned char AR_GetInside(AR_Rect *rect)` | Lo de dentro de la ventana de arriba: `x` e `y`, en la pantalla, y `width` y `height`, lo que hay para dibujar |
+
+En `AR_CloseWindow`, `AR_SetTitle`, `AR_SetButtons`, `AR_SetMenus` y `AR_SetScroll`, la ventana 0 es la de la función que se está ejecutando, también después de abrir otra. Estas funciones, `AR_SetStatus` y `AR_Redraw` se usan con la ventana ya abierta: desde sus funciones, no antes de `AR_Run`.
 
 Las ventanas del programa se cierran solas al terminar.
 
@@ -414,48 +505,55 @@ Las ventanas del programa se cierran solas al terminar.
 
 ### Las barras de desplazamiento
 
-El programa dice cuánto hay en total, cuánto se ve y en qué posición está, en la unidad que prefiera (filas, por ejemplo). Cuando el usuario mueve la barra llega `AR_EV_SCROLL` con la posición nueva en `value`, y el programa dibuja desde ahí.
+El programa dice cuánto hay en total, cuánto se ve y en qué posición está, en la unidad que prefiera (filas, por ejemplo). Cuando el usuario mueve la barra, la función `scroll` recibe la posición nueva:
+
+```
+static unsigned int first;              /* la primera fila que se ve */
+
+static void draw_rows(void)
+{
+    static char row[] = "Fila 00";
+    unsigned int n;
+
+    for (n = first; n != first + 10; n++) {
+        row[5] = '0' + n / 10;
+        row[6] = '0' + n % 10;
+        AR_DrawText(8, (n - first) * AR_screen.char_height, row);
+    }
+}
+
+static void move_rows(void)
+{
+    first = AR_event.value;
+    AR_Redraw();
+}
+
+static const AR_Window rows_window = {
+    .title = "Filas", .width = 160, .height = 180,
+    .draw = draw_rows,
+    .scroll = move_rows,
+    .parts = AR_W_VSCROLL,
+    .v_total = 100,                     /* las filas que hay */
+    .v_view = 10                        /* las que se ven */
+};
+```
+
+Si cambia lo que hay, se dicen las medidas nuevas:
 
 ```
     static AR_Scroll scroll;
 
-    scroll.v_total = rows;          /* las filas que hay */
-    scroll.v_view = 10;             /* las que caben */
-    scroll.v_pos = first;           /* la primera que se ve */
-    AR_SetScroll(win, &scroll);
+    scroll.v_total = rows;
+    scroll.v_view = 10;
+    scroll.v_pos = first;
+    AR_SetScroll(0, &scroll);
 ```
-
-<a id="eventos"></a>
-
-## Los eventos
-
-`AR_NextEvent` espera al evento siguiente, lo deja en un `AR_Event` y devuelve su tipo. `AR_PollEvent` hace lo mismo sin esperar: si no hay nada, da `AR_EV_NONE`.
-
-| Evento | Cuándo | Lo que trae |
-|---|---|---|
-| `AR_EV_NONE` | No ha pasado nada (`AR_PollEvent`), o lo ha usado ya un control |  |
-| `AR_EV_KEY` | Una tecla | `code` |
-| `AR_EV_CLICK` | El botón izquierdo del ratón | `x`, `y`, `screen_x`, `screen_y`, `window` |
-| `AR_EV_RIGHT_CLICK` | El botón derecho | Lo mismo |
-| `AR_EV_FRAME` | Ha pasado una imagen de la pantalla (1/50 o 1/60 de segundo) sin nada más: para animar |  |
-| `AR_EV_MENU` | Una opción de un menú | `value`, su número |
-| `AR_EV_MENU_NONE` | Un menú cerrado sin elegir |  |
-| `AR_EV_BUTTON` | Un botón de la ventana | `value`, su número |
-| `AR_EV_CLOSE` | El cuadro de cierre | `window` |
-| `AR_EV_SCROLL` | Una barra de desplazamiento | `code`: 0 vertical, 1 horizontal; `value`: la posición |
-| `AR_EV_RESIZE` | La ventana, movida o con otro tamaño | `window` |
-| `AR_EV_DRAW` | Hay que dibujar lo de dentro, que está en blanco | `window` |
-| `AR_EV_STATUS` | Reservado: no se usa |  |
-
-- Con `AR_EV_DRAW` y `AR_EV_RESIZE` **se dibuja todo lo de dentro**, también la línea de estado. ARdesk recorta a lo que haga falta.
-- `x` e `y` se cuentan desde la esquina de dentro de la ventana, como al dibujar; `screen_x` y `screen_y`, desde la de la pantalla.
-- `AR_EV_CLOSE` no cierra nada: el programa decide, y puede preguntar antes si hay cambios sin guardar.
 
 <a id="teclas"></a>
 
 ### Las teclas
 
-`code` es la letra, o uno de estos valores:
+En la función `key`, `AR_event.code` es la letra, o uno de estos valores:
 
 | Nombre | Tecla | Nombre | Tecla |
 |---|---|---|---|
@@ -465,7 +563,23 @@ El programa dice cuánto hay en total, cuánto se ve y en qué posición está, 
 | `AR_KEY_UP` | Cursor arriba | `AR_KEY_DOWN` | Cursor abajo |
 | `AR_KEY_LEFT` | Cursor izquierda | `AR_KEY_RIGHT` | Cursor derecha |
 
-- CTRL y una letra se comprueba con `AR_CTRL`: `case AR_CTRL('S'):`.
+```
+static int px = 40, py = 40;
+
+static void move_point(void)            /* .key */
+{
+    switch (AR_event.code) {
+    case AR_KEY_LEFT:   px -= 4; break;
+    case AR_KEY_RIGHT:  px += 4; break;
+    case AR_CTRL('E'):  px = 40; break;     /* CTRL+E */
+    case AR_KEY_ESC:    AR_Quit(); break;
+    }
+    AR_Redraw();
+}
+```
+
+- Los atajos de los menús (`^S`) los atiende la librería: no llegan a `key`.
+- En una ventana con controles tampoco llegan TAB, que pasa al siguiente, ni RETURN si hay un botón `AR_CTL_DEFAULT`, que lo pulsa.
 - Sin ratón, los cursores con CTRL mueven el puntero, y SELECT es el clic. Los cursores solos llegan al programa.
 - Las teclas F1 a F10 escriben su texto, letra a letra: no llegan como una tecla.
 
@@ -475,92 +589,194 @@ El programa dice cuánto hay en total, cuánto se ve y en qué posición está, 
 
 | Función | Qué hace |
 |---|---|
-| `unsigned char AR_NextEvent(AR_Event *event)` | Espera al evento siguiente y devuelve su tipo |
-| `unsigned char AR_PollEvent(AR_Event *event)` | Igual, sin esperar |
 | `unsigned char AR_GetMouse(AR_Mouse *mouse)` | El ratón en este momento: `buttons` (1 izquierdo, 2 derecho, sumados) y `x`, `y`, desde lo de dentro de la ventana. Devuelve los botones |
 | `unsigned char AR_GetModifiers(void)` | Lo que se mantiene pulsado, sumado: 1 SHIFT, 2 CTRL, 4 GRAPH, 16 CODE |
 
 Para seguir el ratón mientras se mantiene pulsado:
 
 ```
+static void paint(void)                 /* .click */
+{
     AR_Mouse m;
 
-    while (AR_GetMouse(&m) & 1) {
-        AR_FillRect(AR_BLACK, m.x, m.y, 2, 2);
-        AR_PollEvent(&ev);
-    }
+    while (AR_GetMouse(&m) & 1)
+        AR_FillRect(AR_BLACK, m.x, m.y, 4, 2);
+}
 ```
 
-Lo que llega mientras tanto a `ev` no vuelve a llegar: si es `AR_EV_DRAW` o `AR_EV_RESIZE`, el programa tiene que dibujar la ventana al acabar.
+<a id="cada"></a>
+
+### Cada cierto tiempo
+
+`AR_Every` llama a una función cada tantas décimas de segundo, mientras el usuario no hace otra cosa:
+
+```
+static AR_Time now;
+
+static void draw_clock(void)
+{
+    static char text[] = "00:00:00";
+
+    AR_GetTime(&now);
+    text[0] = '0' + now.hour / 10;
+    text[1] = '0' + now.hour % 10;
+    text[3] = '0' + now.minute / 10;
+    text[4] = '0' + now.minute % 10;
+    text[6] = '0' + now.second / 10;
+    text[7] = '0' + now.second % 10;
+    AR_DrawText(16, 16, text);
+}
+
+static const AR_Window clock_window = {
+    .title = "Reloj", .width = 120, .height = 60, .draw = draw_clock
+};
+
+static void clock_program(void)
+{
+    AR_Every(10, draw_clock);           /* cada segundo */
+    AR_Run(&clock_window);
+}
+```
+
+| Función | Qué hace |
+|---|---|
+| `unsigned char AR_Every(unsigned int tenths, AR_Function function)` | La función, cada `tenths` décimas de segundo (3000 como máximo). 0: ya no. Cuatro funciones como máximo; con más, `AR_ERR_MEMORY` |
+
+- La función es de la ventana desde la que se llama a `AR_Every`, o de la primera si aún no hay ninguna. Al cerrar esa ventana, se acaba.
+- Con un menú abierto, o mientras el usuario mueve una ventana, espera.
+- Para una animación, use la función `frame` de la ventana.
 
 <a id="largos"></a>
 
 ### Trabajos largos
 
-En un trabajo largo, ponga el ratón de espera con `AR_Wait(1)` y mire de vez en cuando `AR_PollEvent`, para poder interrumpirlo con ESC. Si mientras tanto había que dibujar la ventana, se pide otra vez al acabar:
+Mientras se ejecuta una función del programa, ARdesk no atiende a nadie. En un trabajo largo, llame de vez en cuando a `AR_Working`: dibuja lo que haga falta y dice si el usuario quiere dejarlo.
 
 ```
-    unsigned char draw = 0;
+static unsigned int step;
 
-    AR_Wait(1);
-    for (i = 0; i != 1000; i++) {
-        work(i);
-        AR_PollEvent(&ev);
-        if (ev.type == AR_EV_DRAW || ev.type == AR_EV_RESIZE)
-            draw = 1;
-        if (ev.type == AR_EV_KEY && ev.code == AR_KEY_ESC)
+static void long_work(void)
+{
+    AR_Wait(1);                         /* el ratón de espera */
+    for (step = 0; step != 1000; step++) {
+        work(step);
+        if (!AR_Working())              /* ESC, o el cuadro de cierre */
             break;
     }
     AR_Wait(0);
-    if (draw)
-        AR_RedrawWindow(win);       /* llegará AR_EV_DRAW */
+}
 ```
+
+| Función | Qué hace |
+|---|---|
+| `unsigned char AR_Working(void)` | 1: seguir. 0: el usuario ha pulsado ESC o el cuadro de cierre. Después sigue dando 0 hasta que acaba la función. Lo demás que pulse mientras tanto se pierde |
+| `void AR_Wait(unsigned char on)` | El ratón de espera: 1, lo pone; 0, lo quita. También se quita solo cuando el programa vuelve a esperar al usuario |
+
+La función `draw` puede ejecutarse dentro de `AR_Working`: los datos que dibuja tienen que estar bien en ese momento.
+
+> **Nota:** No llame a `AR_Working` con un fichero a medio grabar. Mientras atiende, el usuario puede minimizar el programa o pasar al escritorio, y el fichero se queda a medias. Lo mismo con `AR_Update`, `AR_WaitKey` y las funciones de [Avisos y diálogos](#avisos). Grabe el fichero entero y ciérrelo antes; para mostrar que trabaja, `AR_Wait(1)`.
+
+<a id="juegos"></a>
+
+### Un programa con su propio bucle
+
+Un juego puede llevar él mismo el bucle. Abre la ventana con `AR_OpenWindow` y llama a `AR_Update` en cada vuelta:
+
+```
+static void game(void)
+{
+    if (!AR_OpenWindow(&points_window))
+        return;
+    while (AR_Update())
+        move_all();
+}
+```
+
+| Función | Qué hace |
+|---|---|
+| `unsigned char AR_Update(void)` | Atiende lo que haya pasado, sin esperar, y llama a las funciones de la ventana. 0: hay que terminar |
+| `unsigned char AR_WaitKey(void)` | Igual, hasta que se pulse una tecla que no sea de un campo, de un menú ni de la función `key` de la ventana. Devuelve la tecla. 0: hay que terminar |
+
+- `AR_WaitKey` se usa en una ventana sin función `key`: con ella, las teclas son suyas.
+- Con un menú abierto, o mientras el usuario mueve una ventana, `AR_Update` no vuelve: el juego queda en pausa.
 
 <a id="menus"></a>
 
 ## Los menús
 
-La ventana necesita la pieza `AR_W_MENUS`. Solo una ventana a la vez puede tener menús.
+Cada opción de un menú tiene su función:
 
 ```
 static const AR_MenuItem file_items[] = {
-    { "Abrir...", "^O", ID_OPEN, 0 },
-    { "Guardar", "^S", ID_SAVE, AR_SWITCH(0) },
+    { "Abrir...", "^O", open_file, 0 },
+    { "Guardar", "^S", save_file, AR_SWITCH(0) },
     AR_MENU_LINE,
-    { "Salir", 0, ID_QUIT, 0 },
+    { "Salir", 0, AR_Quit, 0 },
     AR_MENU_END
 };
 static const AR_Menu menus[] = {
     { "Archivo", file_items },
     { 0, 0 }
 };
+
+static const AR_Window menu_window = {
+    .title = "Con men\243s", .width = 240, .height = 100,
+    .menus = menus
+};
 ```
 
-```
-    AR_SetMenus(win, menus);
-```
-
-- Cada opción tiene su texto, el atajo que se ve a la derecha, un número y un interruptor.
-- El atajo es solo un texto: la tecla llega como `AR_EV_KEY` y la atiende el programa.
-- Al elegir una opción llega `AR_EV_MENU`, con su número en `value`. El número no puede ser 0xFFFE.
+- Cada opción tiene su texto, su atajo (0, sin él), su función y su interruptor (0, siempre se puede elegir).
+- El atajo se ve a la derecha. Con `"^S"`, CTRL+S elige la opción: no hay que hacer nada más.
 - `AR_MENU_LINE` es una raya y `AR_MENU_END`, el final.
-- Como máximo, 8 menús de 14 opciones.
+- Como máximo, 8 menús de 14 opciones. Solo una ventana a la vez puede tener menús.
 
 <a id="interruptores"></a>
 
 ### Opciones apagadas y marcadas
 
-Hay 16 interruptores, de 0 a 15. Una opción con `AR_SWITCH(n)` sigue el estado del interruptor n; con un 0 se puede elegir siempre. Al empezar, todos están en `AR_ON`.
+Hay 16 interruptores, de 0 a 15. Una opción con `AR_SWITCH(n)` sigue el estado del interruptor n. Al empezar, todos están en `AR_ON`.
 
 | Estado | La opción |
 |---|---|
-| `AR_OFF` | En gris: no se puede elegir |
+| `AR_OFF` | En gris: no se puede elegir, tampoco con su atajo |
 | `AR_ON` | Normal |
 | `AR_CHECKED` | Con una marca delante |
 
 ```
     AR_SetSwitch(0, AR_OFF);        /* Guardar, en gris */
 ```
+
+<a id="menu-edicion"></a>
+
+### El menú Edición
+
+La librería tiene ya hecho el menú Edición, en el idioma del usuario: Deshacer, Rehacer, Cortar, Copiar y Pegar, con `^Z`, `^Y`, `^X`, `^C` y `^V`. Se pone con `AR_EDIT_MENU`, y el del botón derecho, con `AR_EditMenu`:
+
+```
+static char note[41];
+static AR_Field note_field = { note, 40 };
+static AR_Control note_form[] = {
+    AR_FORM,
+    AR_CTL_FIELD(16, 16, 200, &note_field, 0),
+    AR_FORM_END
+};
+static const AR_Menu edit_menus[] = {
+    { "Archivo", file_items },
+    AR_EDIT_MENU,
+    { 0, 0 }
+};
+
+static const AR_Window note_window = {
+    .title = "Nota", .width = 240, .height = 100,
+    .menus = edit_menus,
+    .form = note_form,
+    .right_click = AR_EditMenu
+};
+```
+
+- Cortar y Copiar toman todo el texto del campo que recibe las teclas; Pegar escribe en su cursor la primera línea de lo copiado, hasta donde quepa.
+- Deshacer y Rehacer necesitan `AR_KeepForUndo`: ver [Deshacer y rehacer](#deshacer). Lo que se escribe en un campo no se deshace.
+- Un programa que copia y pega otra cosa hace su propio menú, con las mismas teclas.
 
 <a id="menu-lista"></a>
 
@@ -571,8 +787,13 @@ Una lista de opciones que cambia mientras el programa funciona, como los último
 ```
 static AR_MENU_ENTRIES(recent, 4) = { 0 };      /* 4 como máximo */
 
+static void open_recent(void)
+{
+    chosen = AR_event.code;                     /* el número de la elegida */
+}
+
 static const AR_MenuItem recent_items[] = {
-    AR_MENU_LIST(recent, ID_RECENT),
+    AR_MENU_LIST(recent, open_recent),
     AR_MENU_END
 };
 ```
@@ -584,25 +805,25 @@ static const AR_MenuItem recent_items[] = {
     recent.count = 1;
 ```
 
-Al elegir una, `value` es el número de la lista (`ID_RECENT`) y `code`, el de la opción (`number`).
-
 <a id="fun-menus"></a>
 
 ### Las funciones
 
 | Función | Qué hace |
 |---|---|
-| `unsigned char AR_SetMenus(unsigned char window, const AR_Menu *menus)` | Pone los menús en la ventana. 0: los quita |
-| `unsigned char AR_ContextMenu(const AR_MenuItem *items)` | Abre un menú junto al puntero: para `AR_EV_RIGHT_CLICK`. Lo elegido llega como `AR_EV_MENU` |
+| `unsigned char AR_ContextMenu(const AR_MenuItem *items)` | Abre un menú junto al puntero: para la función `right_click` |
 | `void AR_SetSwitch(unsigned char n, unsigned char state)` | Cambia un interruptor |
-
-En los programas que copian y pegan, el menú del botón derecho tiene Cortar, Copiar, Pegar, una raya y Seleccionar todo, con `^X`, `^C`, `^V` y `^A`.
+| `unsigned char AR_SetMenus(unsigned char window, const AR_Menu *menus)` | Cambia los menús de la ventana. 0: los quita |
+| `void AR_EditMenu(void)` | El menú Edición, junto al puntero |
+| `void AR_Cut(void)` | Corta el texto del campo |
+| `void AR_Copy(void)` | Lo copia |
+| `void AR_Paste(void)` | Pega |
 
 <a id="controles"></a>
 
 ## Los controles
 
-Un formulario es un grupo de controles, hasta 16, en la ventana de arriba: textos, botones, casillas, campos.
+Una ventana puede tener hasta 16 controles: textos, botones, casillas, campos. Se ponen en una tabla que empieza por `AR_FORM` y termina con `AR_FORM_END`:
 
 ![Controles, una lista, pestañas y dos elipses](img/controls.png)
 
@@ -613,41 +834,29 @@ static char user[21];
 static AR_Field user_field = { user, 20 };      /* 20 letras y el 0 */
 static unsigned char bold;
 
-#define C_USER  1
-#define C_BOLD  2
-#define C_OK    3
-
-static AR_FORM(form, 4) = { 4, C_USER, {
-    AR_CTL_LABEL(8, 8, "Nombre"),
-    AR_CTL_FIELD(72, 8, 160, &user_field),
-    AR_CTL_CHECK(72, 28, "Negrita", &bold),
-    AR_CTL_BUTTON(72, 48, 0, "Aceptar", AR_DEFAULT)
-} };
-
-static void draw_form(void)                     /* también con AR_EV_DRAW */
+static void accept(void)
 {
-    AR_FillRect(AR_C_WINDOW, 0, 0, 640, 480);
-    AR_DrawForm(&form);
+    AR_Message(user);
 }
+
+static AR_Control form[] = {
+    AR_FORM,
+    AR_CTL_LABEL(8, 8, "Nombre"),
+    AR_CTL_FIELD(72, 8, 160, &user_field, 0),
+    AR_CTL_CHECK(72, 32, "Negrita", &bold, AR_Redraw),
+    AR_CTL_DEFAULT(72, 56, 0, "Aceptar", accept),
+    AR_FORM_END
+};
+
+static const AR_Window form_window = {
+    .title = "Controles", .width = 280, .height = 120,
+    .form = form
+};
 ```
 
-El 4 es el número de controles, y `C_USER`, el que recibe las teclas al empezar (`AR_NONE`, ninguno). Los controles se numeran desde 0. En el bucle, cada evento se pasa primero al formulario:
+El último dato de cada control es su función (0, ninguna): se llama cuando se pulsa o cambia; en un campo, con cada tecla.
 
-```
-    AR_NextEvent(&ev);
-    switch (AR_FormEvent(&form, &ev)) {
-    case C_OK:
-        AR_Message(user);
-        break;
-    }
-    switch (ev.type) {              /* los demás eventos */
-    case AR_EV_DRAW:
-        draw_form();
-        break;
-    }
-```
-
-`AR_FormEvent` devuelve el número del control que se ha pulsado o ha cambiado, o `AR_NONE`. Si el evento era para el formulario, su tipo pasa a ser `AR_EV_NONE`.
+La librería los dibuja y los atiende. Los controles se numeran desde 1, por su orden en la tabla: `form[1]` es el texto «Nombre». Si varios comparten una función, `AR_event.value` dice cuál ha sido.
 
 <a id="tipos"></a>
 
@@ -656,17 +865,17 @@ El 4 es el número de controles, y `C_USER`, el que recibe las teclas al empezar
 | Control | Qué es |
 |---|---|
 | `AR_CTL_LABEL(x, y, texto)` | Un texto |
-| `AR_CTL_BUTTON(x, y, ancho, texto, def)` | Un botón. Ancho 0: el de su texto. `def`: `AR_DEFAULT`, el que se pulsa con RETURN; 0, los demás |
-| `AR_CTL_CHECK(x, y, texto, &valor)` | Una casilla: el valor es 0 o 1 |
-| `AR_CTL_RADIO(x, y, texto, &valor, n)` | Una opción de un grupo: las que comparten el valor. Esta es la número n |
-| `AR_CTL_FIELD(x, y, ancho, &campo)` | Un campo para escribir (un `AR_Field`) |
-| `AR_CTL_CHOICE(x, y, ancho, textos, &valor, n)` | Una lista que se despliega. `textos`: una tabla de n textos, 16 como máximo |
-| `AR_CTL_SEGMENTS(x, y, ancho, "Uno\0Dos\0Tres", &valor, n)` | n botones en fila, uno de ellos elegido. El ancho es el de cada uno, 255 como máximo |
+| `AR_CTL_BUTTON(x, y, ancho, texto, función)` | Un botón. Ancho 0: el de su texto |
+| `AR_CTL_DEFAULT(x, y, ancho, texto, función)` | El botón que se pulsa también con RETURN: uno como máximo |
+| `AR_CTL_CHECK(x, y, texto, &valor, función)` | Una casilla: el valor es 0 o 1 |
+| `AR_CTL_RADIO(x, y, texto, &valor, n, función)` | Una opción de un grupo: las que comparten el valor. Esta es la número n |
+| `AR_CTL_FIELD(x, y, ancho, &campo, función)` | Un campo para escribir (un `AR_Field`) |
+| `AR_CTL_CHOICE(x, y, ancho, textos, &valor, n, función)` | Una lista que se despliega. `textos`: una tabla de n textos, 16 como máximo |
+| `AR_CTL_SEGMENTS(x, y, ancho, "Uno\0Dos\0Tres", &valor, n, función)` | n botones en fila, uno de ellos elegido. El ancho es el de cada uno, 255 como máximo |
 
 - Los valores son variables `unsigned char` del programa: la librería las cambia, y el programa las lee.
 - La x va de 4 en 4. Cada control mide `AR_screen.control_height` de alto.
 - En `AR_CTL_SEGMENTS`, si un texto empieza por una cifra se cierran las comillas antes: `"1\0" "2\0" "3"`.
-- En ARdesk HD los controles son para una ventana gris: antes de dibujarlos se rellena con `AR_C_WINDOW`, como en el ejemplo. En ARdesk ese color es el blanco.
 
 <a id="campos"></a>
 
@@ -679,7 +888,7 @@ static char age[4];
 static AR_Field age_field = { age, 3, { 0 }, AR_DigitsOnly };
 ```
 
-El campo recibe las letras, BS, DEL y los cursores izquierda y derecha. CTRL con una letra, ESC y los cursores arriba y abajo quedan para el programa. El texto se puede cambiar en cualquier momento, sin pasar de las letras que caben; después se llama a `AR_DrawControl`.
+El campo recibe las letras, BS, DEL y los cursores izquierda y derecha. CTRL con una letra, ESC y los cursores arriba y abajo quedan para el programa. El texto se puede cambiar en cualquier momento, sin pasar de las letras que caben; después se llama a `AR_DrawControl`. TAB pasa al control siguiente.
 
 <a id="fun-controles"></a>
 
@@ -687,13 +896,11 @@ El campo recibe las letras, BS, DEL y los cursores izquierda y derecha. CTRL con
 
 | Función | Qué hace |
 |---|---|
-| `unsigned char AR_DrawForm(void *form)` | Dibuja el formulario entero |
-| `unsigned char AR_FormEvent(void *form, AR_Event *event)` | Atiende un evento. Devuelve el control usado, o `AR_NONE` |
-| `unsigned char AR_DrawControl(void *form, unsigned char n)` | Dibuja un control: después de cambiar su valor |
-| `unsigned char AR_SetFocus(void *form, unsigned char n)` | El control que recibe las teclas, o `AR_NONE` |
-| `unsigned char AR_DisableControl(void *form, unsigned char n, unsigned char off)` | 1: lo apaga; 0: lo enciende |
+| `unsigned char AR_DrawControl(AR_Control *form, unsigned char n)` | Dibuja un control: después de cambiar su valor |
+| `unsigned char AR_SetFocus(AR_Control *form, unsigned char n)` | El control que recibe las teclas; 0, ninguno. Al empezar, el primer campo |
+| `unsigned char AR_DisableControl(AR_Control *form, unsigned char n, unsigned char off)` | 1: lo apaga; 0: lo enciende |
 
-La posición de un control se cambia en `form.control[n].x`, `.y` y `.width`, antes de dibujarlo. Un control con `AR_F_HIDDEN` en `.flags` no se ve; con `AR_F_DISABLED` está apagado.
+La posición de un control se puede cambiar en la función `draw`, que va antes de dibujarlos: `form[n].x`, `.y` y `.width`. Un control con `AR_F_HIDDEN` en `.flags` no se ve; con `AR_F_DISABLED` está apagado.
 
 <a id="listas"></a>
 
@@ -706,67 +913,75 @@ La posición de un control se cambia en `form.control[n].x`, `.y` y `.width`, an
 La lista no guarda los datos: pide el texto de cada celda a una función del programa cuando lo necesita.
 
 ```
+static unsigned char marks[25];
+
 static const char *cell(unsigned int row, unsigned char column) AR_API
 {
     return column ? sizes[row] : names[row];
 }
 
-static const AR_Column columns[] = {
-    { 4, 100, 0, "Nombre" },                    /* x, ancho */
-    { 112, 48, AR_RIGHT, "Largo" },             /* a la derecha */
-    AR_COLUMNS_END
-};
-
-static AR_List list = {
-    8, 8, 200, 80,                              /* x, y, ancho, alto */
-    25,                                         /* cuántas filas hay */
-    0,                                          /* la primera que se ve */
-    AR_NO_ROW,                                  /* la elegida: ninguna */
-    columns, cell, AR_L_TITLES
-};
-```
-
-```
-    AR_NextEvent(&ev);
-    switch (AR_ListEvent(&list, &ev)) {
-    case AR_LIST_DOUBLE:
-        AR_Message(names[ev.value]);
-        break;
-    }
-```
-
-- `AR_L_TITLES`: con los títulos de las columnas, 8 como máximo.
-- `AR_L_CHECKS`: con una casilla en cada fila. La lista lleva entonces otra función, detrás de las opciones, que da el estado de la casilla y lo cambia cuando `toggle` es 1:
-
-```
 static unsigned char check(unsigned int row, unsigned char toggle) AR_API
 {
     if (toggle)
         marks[row] ^= 1;
     return marks[row];
 }
+
+static void show_name(void)
+{
+    AR_Message(names[AR_event.value]);
+}
+
+static const AR_Column columns[] = {
+    { 20, 100, 0, "Nombre" },                   /* x, ancho */
+    { 128, 48, AR_RIGHT, "Largo" },             /* a la derecha */
+    AR_COLUMNS_END
+};
+
+static AR_List list = {
+    .x = 8, .y = 8, .width = 216, .height = 80,
+    .rows = 25,                                 /* cuántas filas hay */
+    .selected = AR_NO_ROW,                      /* ninguna elegida */
+    .columns = columns,
+    .text = cell,
+    .flags = AR_L_TITLES + AR_L_CHECKS,
+    .check = check,
+    .opened = show_name
+};
+
+static const AR_Window list_window = {
+    .title = "Una lista", .width = 248, .height = 120,
+    .list = &list
+};
 ```
 
-> **Nota:** Las funciones que llama la lista llevan `AR_API` y no pueden llamar a la librería. `AR_List` y `AR_Tabs` no pueden ser `const`: el sistema escribe en ellas.
-
-`AR_ListEvent` devuelve lo que ha ocurrido. La fila está en `event.value`:
-
-| Valor | Qué ha ocurrido |
+| Campo | Contenido |
 |---|---|
-| `AR_LIST_NONE` | Nada |
-| `AR_LIST_ROW` | Hay otra fila elegida |
-| `AR_LIST_DOUBLE` | Un doble clic en una fila |
-| `AR_LIST_TITLE` | Un clic en un título: la columna está en `event.code` |
-| `AR_LIST_CHECK` | Ha cambiado una casilla |
+| `x`, `y`, `width`, `height` | Dónde está y cuánto mide. La x, de 4 en 4 |
+| `rows` | Cuántas filas hay |
+| `first`, `selected` | La primera que se ve y la elegida (`AR_NO_ROW`, ninguna) |
+| `columns` | Las columnas, 8 como máximo |
+| `text` | La función que da el texto de una celda |
+| `flags` | `AR_L_TITLES`: con los títulos de las columnas. `AR_L_CHECKS`: con una casilla en cada fila |
+| `check` | Con `AR_L_CHECKS`: la función que da el estado de la casilla de una fila, y lo cambia cuando `toggle` es 1 |
+| `next` | Otra lista de la misma ventana. Las teclas son de la primera |
 
-Pásele todos los eventos, también `AR_EV_FRAME`: con él se mueve la lista mientras se mantiene pulsada su barra. Si hay además un formulario, `AR_FormEvent` va antes.
+Y las funciones que avisan de lo que hace el usuario. La fila está en `AR_event.value`:
+
+| Campo | Cuándo se llama |
+|---|---|
+| `changed` | Hay otra fila elegida |
+| `opened` | Un doble clic en una fila, o RETURN |
+| `title` | Un clic en un título: la columna está en `AR_event.code` |
+| `checked` | Ha cambiado una casilla |
+
+> **Nota:** Las funciones `text` y `check` llevan `AR_API` y no pueden llamar a la librería. `AR_List` y `AR_Tabs` no pueden ser `const`: el sistema escribe en ellas.
 
 | Función | Qué hace |
 |---|---|
-| `unsigned char AR_DrawList(AR_List *list)` | Dibuja la lista entera |
-| `unsigned char AR_RefreshList(AR_List *list)` | Solo las filas: después de cambiar `rows` o lo que dicen. Si ahora hay menos, `first` y `selected` pasan a filas que existen |
+| `unsigned char AR_RefreshList(AR_List *list)` | Dibuja las filas otra vez: después de cambiar `rows` o lo que dicen. Si ahora hay menos, `first` y `selected` pasan a filas que existen |
 | `unsigned char AR_SelectRow(AR_List *list, unsigned int row)` | Elige una fila (o `AR_NO_ROW`) y la deja a la vista |
-| `unsigned char AR_ListEvent(AR_List *list, AR_Event *event)` | Atiende un evento |
+| `unsigned char AR_DrawList(AR_List *list)` | Dibuja la lista entera. `AR_Redraw` ya lo hace |
 
 <a id="pestanas"></a>
 
@@ -774,21 +989,30 @@ Pásele todos los eventos, también `AR_EV_FRAME`: con él se mueve la lista mie
 
 ```
 static const char * const tab_names[] = { "General", "Color", "Red" };
-static AR_Tabs tabs = { 0, 0, 312, 3, 0, tab_names };   /* 3; la 0, elegida */
+
+static AR_Tabs tabs = {
+    .width = 312, .count = 3, .names = tab_names,
+    .changed = AR_Redraw
+};
+
+static void draw_tab(void)
+{
+    AR_DrawText(16, 32, tab_names[tabs.selected]);
+}
+
+static const AR_Window tabs_window = {
+    .title = "Pesta\244as", .width = 320, .height = 100,
+    .draw = draw_tab,
+    .tabs = &tabs
+};
 ```
 
-```
-    if (AR_TabsEvent(&tabs, &ev) == AR_TAB_SELECT)
-        draw();                     /* tabs.selected, ya la nueva */
-```
-
-Las pestañas, 16 como máximo, miden `AR_screen.tab_height` de alto. Con `AR_TABS_CLOSE` en `flags` tienen un cuadro de cierre; con `AR_TABS_DISABLED` están apagadas. `marked` tiene un bit por pestaña, para ponerle una marca.
+La función `changed` se llama cuando el usuario elige otra: `selected` es ya la nueva. Las pestañas, 16 como máximo, miden `AR_screen.tab_height` de alto. Con `AR_TABS_CLOSE` en `flags` tienen un cuadro de cierre, que llama a la función `closed` (la pestaña está en `AR_event.value`); con `AR_TABS_DISABLED` están apagadas. `marked` tiene un bit por pestaña, para ponerle una marca.
 
 | Función | Qué hace |
 |---|---|
-| `unsigned char AR_DrawTabs(AR_Tabs *tabs)` | Dibuja las pestañas |
+| `unsigned char AR_DrawTabs(AR_Tabs *tabs)` | Dibuja las pestañas: después de cambiar sus datos |
 | `unsigned char AR_SelectTab(AR_Tabs *tabs, unsigned char tab)` | Elige una |
-| `unsigned char AR_TabsEvent(AR_Tabs *tabs, AR_Event *event)` | Atiende un evento: `AR_TAB_NONE`, nada; `AR_TAB_SELECT`, hay otra elegida; `AR_TAB_CLOSE`, el cuadro de cierre de `event.value` |
 
 <a id="avisos"></a>
 
@@ -797,12 +1021,15 @@ Las pestañas, 16 como máximo, miden `AR_screen.tab_height` de alto. Con `AR_TA
 Estas funciones esperan la respuesta del usuario y vuelven con ella.
 
 ```
-static const char * const yes_no[] = { "S\241", "No", 0 };
-```
+static void delete_game(void)
+{
+    static const char * const yes_no[] = { "S\241", "No", 0 };
 
-```
-    if (AR_Alert("\250Borrar la partida?", yes_no) == 0)
+    if (AR_Alert("\250Borrar la partida?", yes_no) == 0) {
+        deleted = 1;
         AR_Message("Borrada.");
+    }
+}
 ```
 
 | Función | Qué hace |
@@ -815,7 +1042,6 @@ static const char * const yes_no[] = { "S\241", "No", 0 };
 | `unsigned char AR_AskSave(const char *name)` | «Hay cambios sin guardar»: `AR_SAVE`, guardar; `AR_DISCARD`, no guardar; `AR_CANCEL`, seguir en el programa |
 | `unsigned char AR_ShowDialog(void *dialog)` | Un diálogo con varios campos. Devuelve el botón, o `AR_FAILED` |
 | `unsigned char AR_About(const char *name)` | La ventana «Acerca de» de ARdesk, con el nombre del programa |
-| `void AR_Wait(unsigned char on)` | El ratón de espera: 1, lo pone; 0, lo quita. Se quita solo con el siguiente `AR_NextEvent` |
 
 `AR_AskReplace` y `AR_AskSave` salen ya en el idioma del usuario.
 
@@ -840,11 +1066,12 @@ static AR_DIALOG(dialog, 3) = { "Partida nueva", ok_cancel, 3, {
     AR_DLG_OPTION("Nivel", &level, levels, 2),
     AR_DLG_CHECK("Sonido", &sound)
 } };
-```
 
-```
+static void new_game(void)
+{
     if (AR_ShowDialog(&dialog) == 0)
-        new_game();
+        games++;
+}
 ```
 
 | Campo | Qué es |
@@ -856,11 +1083,93 @@ static AR_DIALOG(dialog, 3) = { "Partida nueva", ok_cancel, 3, {
 
 Con el último botón (o ESC) no se cambia ningún valor, si hay más de un botón.
 
+<a id="idiomas"></a>
+
+## El programa en otros idiomas
+
+El programa se escribe en un idioma, y un fichero de texto tiene los demás. Se puede hacer en un PC (UTF-8) o en el MSX:
+
+```
+# Los textos del programa
+[en]
+Archivo=File
+Abrir...=Open...
+Uno|Dos|Tres=One|Two|Three
+[fr]
+Archivo=Fichier
+Abrir...=Ouvrir...
+```
+
+- Entre corchetes va el idioma de las líneas que siguen, o varios: `[es gl]`. Son `es` español, `en` inglés, `gl` gallego, `eu` euskera, `de` alemán, `nl` neerlandés, `ca` catalán, `fr` francés y `pt` portugués.
+- En cada línea, el texto del programa, `=` y la traducción. Un cambio de línea se escribe `\n`. Las líneas que empiezan por `#` son comentarios.
+- Para poner en un texto un `=`, o al principio un `#` o un `[`, escriba delante `\`: `1 \= uno`. Una `\`, dos veces: `A:\\`.
+- Los textos de `AR_CTL_SEGMENTS` van en una sola línea, separados por `|`, todos en las dos partes.
+
+El fichero se copia en la carpeta del programa y se carga al empezar, antes de abrir la ventana:
+
+```
+static char texts[600];                 /* lo que ocupa un idioma */
+```
+
+```
+    AR_LoadTexts("MIPROG.TXT", texts, sizeof(texts));
+```
+
+Desde ese momento, la librería cambia los textos de las ventanas, los menús, los botones, los controles, las columnas, las pestañas, los avisos y los diálogos. Lo que dibuja o escribe el programa se pone con `AR_T`:
+
+```
+    AR_DrawText(16, 32, AR_T("Puntos"));
+```
+
+| Función | Qué hace |
+|---|---|
+| `unsigned char AR_LoadTexts(const char *file, char *texts, unsigned int size)` | Carga los textos del idioma del usuario. Sin carpeta, el fichero es el de la carpeta del programa. `AR_ERR_NOT_FOUND`: no está, y el programa sigue en su idioma. `AR_ERR_MEMORY`: no han cabido todos, y los demás salen como están en el programa |
+| `const char *AR_T(const char *text)` | La traducción de un texto, o el mismo texto si no la tiene |
+
+- En `texts` tiene que caber un idioma: en cada línea, los dos textos y 4 bytes más; y 2 bytes al final.
+- Un texto que no está en el fichero se ve como está en el programa.
+- El programa y su fichero de textos se copian juntos. Para dar en varios idiomas el nombre que se ve en el escritorio, consulte [El nombre en varios idiomas](#cabecera).
+
+<a id="deshacer"></a>
+
+## Deshacer y rehacer
+
+Antes de cambiar una variable, se guarda con `AR_KeepForUndo`:
+
+```
+static unsigned int total;
+static char last[8] = "nada";
+
+static void add_ten(void)
+{
+    AR_KeepForUndo(&total, sizeof(total));      /* antes de cambiarlas */
+    AR_KeepForUndo(last, sizeof(last));
+    total += 10;
+    last[0] = 'N';
+    AR_Redraw();
+}
+```
+
+`AR_Undo` pone lo que había y dibuja la ventana otra vez; `AR_Redo` vuelve a lo de después. Con `AR_EDIT_MENU` ya están en el menú, con `^Z` y `^Y`: ver [El menú Edición](#menu-edicion).
+
+| Función | Qué hace |
+|---|---|
+| `unsigned char AR_KeepForUndo(void *data, unsigned int size)` | Guarda `size` bytes de una variable. Con un error, se olvida todo lo guardado: `AR_ERR_MEMORY`, no cabe |
+| `void AR_Undo(void)` | Deshace lo último |
+| `void AR_Redo(void)` | Lo rehace |
+| `void AR_ForgetUndo(void)` | Olvida todo: al abrir otro documento |
+
+- Todo lo que se guarda durante la misma llamada a una función del programa se deshace de una vez.
+- Caben 16 KB entre todo; cuando se llenan, se olvida lo más antiguo.
+- Vale para las variables del programa, no para lo que está en un bloque, un segmento o una imagen, ni para lo que el usuario escribe en un campo.
+
 <a id="dibujar"></a>
 
 ## Dibujar
 
-Se dibuja en la ventana de arriba o, después de `AR_EV_DRAW`, en la que lo ha pedido. La x y la y empiezan en la esquina superior izquierda de lo de dentro. Lo que se sale se recorta.
+Se dibuja desde la función `draw` de la ventana, o desde cualquier otra. La x y la y empiezan en la esquina superior izquierda de lo de dentro. Lo que se sale se recorta.
+
+En una ventana que tiene otra encima solo dibuja `draw`: desde sus demás funciones, las de este capítulo devuelven `AR_ERR_SERVICE`. Para cambiar lo que muestra, llame a `AR_Redraw`: se dibuja en cuanto le toca. Los controles, las listas y las pestañas que se cambian también se dibujan entonces.
 
 | Función | Qué hace |
 |---|---|
@@ -870,16 +1179,18 @@ Se dibuja en la ventana de arriba o, después de `AR_EV_DRAW`, en la que lo ha p
 | `unsigned char AR_DrawEllipse(unsigned char color, int x, int y, int rx, int ry)` | Una elipse: el centro, el radio de lado y el de alto, de 0 a 1023 |
 | `unsigned char AR_FillEllipse(unsigned char color, int x, int y, int rx, int ry)` | Una elipse rellena |
 | `AR_DrawPoint(color, x, y)` | Un punto |
-| `unsigned char AR_DrawText(int x, int y, const char *text)` | Un texto en negro sobre el fondo de la ventana. 120 letras como máximo; el carácter 10 pasa a otra línea. Si empieza a la izquierda de la ventana (x negativa), no se dibuja |
+| `unsigned char AR_DrawText(int x, int y, const char *text)` | Un texto en negro sobre el fondo de la ventana. 120 letras como máximo; el carácter 10 pasa a otra línea. Si empieza a la izquierda de la ventana (x negativa), puede salir recortado o no salir |
 | `unsigned char AR_DrawTextColor(int x, int y, const char *text, unsigned char ink, unsigned char paper, unsigned char style)` | Un texto con su tinta, su fondo y su estilo (0, o `AR_BOLD`) |
 | `unsigned int AR_TextWidth(const char *text)` | Lo que mide de ancho un texto, de 160 letras como máximo |
 | `unsigned char AR_DrawFixed(int x, int y, const char *text, unsigned char count, unsigned char ink, unsigned char paper, unsigned char style)` | La letra de 80 columnas del MSX, toda del mismo ancho: `count` letras, 80 como máximo. Estilo: 0, o `AR_UNDERLINE` (subrayada) |
-| `unsigned char AR_DrawFixedColors(int x, int y, const char *text, const unsigned char *colors, unsigned char count)` | Lo mismo, con un color por letra: `colors` lleva un byte por letra, `AR_INK_PAPER(tinta, fondo)`, con la tinta de 0 a 15 y el fondo de 0 a 7 (no valen los del interfaz, como `AR_C_FRAME`), y `+ AR_LETTER_UNDERLINE` si va subrayada. `count`, hasta 255 |
+| `unsigned char AR_DrawFixedColors(int x, int y, const char *text, const unsigned char *colors, unsigned char count)` | Lo mismo, con un color por letra: `colors` lleva un byte por letra, `AR_INK_PAPER(tinta, fondo)`, con la tinta de 0 a 15 y el fondo de 0 a 7 (no valen los de la interfaz, como `AR_C_FRAME`), y `+ AR_LETTER_UNDERLINE` si va subrayada. `count`, hasta 255 |
 | `unsigned char AR_MoveArea(int x, int y, int width, int height, int to_x, int to_y)` | Copia una zona de la ventana a otro sitio de ella, por ejemplo para desplazar lo dibujado |
 | `unsigned char AR_Draw(const unsigned char *orders)` | Una lista de órdenes: ver [Varias órdenes a la vez](#ordenes) |
 
-- En ARdesk, la x de un texto va de 4 en 4; con `AR_DrawFixed`, de 2 en 2.
+- Cada letra de `AR_DrawText` tiene su ancho. Para saber lo que ocupa un texto, use siempre `AR_TextWidth`: no multiplique las letras por 8.
+- La x de un texto puede ser cualquiera. En ARdesk 2.0 va de 4 en 4. Con `AR_DrawFixed`, en ARdesk, de 2 en 2.
 - Con `AR_DrawFixed` vale cualquier código, del 0 al 255. Cada letra mide `AR_screen.fixed_width` por `AR_screen.fixed_height` puntos. En ARdesk HD no se dibujan las letras que no caben enteras de alto.
+- `AR_BOLD` no cambia `AR_DrawTextColor` en ARdesk: la letra de sus ventanas ya es gruesa. En ARdesk HD, sí. Para destacar un texto en las dos, cambie su color.
 - En ARdesk, los puntos son el doble de altos que de anchos: un círculo tiene `rx` igual al doble de `ry`. En ARdesk HD, los dos iguales.
 
 <a id="colores"></a>
@@ -895,7 +1206,7 @@ Se dibuja en la ventana de arriba o, después de `AR_EV_DRAW`, en la que lo ha p
 
 En una pantalla de 4 colores, ARdesk cambia cada uno por el más parecido.
 
-Los colores del interfaz siguen a los que tenga elegidos el usuario. Conviene usarlos para lo que no sea un dibujo:
+Los colores de la interfaz siguen a los que tenga elegidos el usuario. Conviene usarlos para lo que no sea un dibujo:
 
 | Color | Para |
 |---|---|
@@ -908,6 +1219,39 @@ Los colores del interfaz siguen a los que tenga elegidos el usuario. Conviene us
 | `AR_C_LINK` | Un enlace |
 | `AR_C_WARNING` | Una advertencia |
 | `AR_C_HEADER` | Una cabecera |
+
+<a id="marcar"></a>
+
+### Marcar un texto, y el cursor
+
+Un programa en el que se escribe fuera de un campo dibuja él mismo su cursor y lo que está marcado, con `AR_Invert`:
+
+```
+static const char phrase[] = "Pulse en una letra";
+
+static void draw_phrase(void)
+{
+    AR_DrawText(16, 16, phrase);
+    AR_Invert(16, 16, cursor, AR_screen.char_height);   /* hasta ahí, marcado */
+}
+
+static void mark(void)                                  /* .click */
+{
+    char before[sizeof(phrase)];
+    unsigned char i, n = AR_LetterAt(phrase, AR_event.x - 16);
+
+    for (i = 0; i != n; i++)
+        before[i] = phrase[i];
+    before[n] = 0;
+    cursor = AR_TextWidth(before);
+    AR_Redraw();
+}
+```
+
+| Función | Qué hace |
+|---|---|
+| `unsigned char AR_Invert(int x, int y, int width, int height)` | Cambia los colores de una zona de la ventana. Otra vez, los deja como estaban. En ARdesk, la x y el ancho van de 2 en 2, y en una imagen (`AR_DrawInto`) devuelve `AR_ERR_SERVICE` |
+| `unsigned char AR_LetterAt(const char *text, int x)` | El sitio entre dos letras más cercano a `x` puntos del principio de un texto: cuántas letras tiene delante, de 0 a su largo. Es donde va el cursor. 120 letras como máximo |
 
 <a id="ordenes"></a>
 
@@ -939,11 +1283,22 @@ Una imagen se guarda en la memoria de vídeo sin que se vea. Se dibuja en ella, 
 
 ### Crear una imagen
 
-```
-static unsigned char picture;
-```
+La imagen se crea al empezar el programa y se copia a la ventana en `draw`:
 
 ```
+static unsigned char picture;
+
+static void draw_picture(void)
+{
+    AR_DrawPicture(picture, 0, 0, 8, 8, 160, 64);
+}
+
+static const AR_Window picture_window = {
+    .title = "Una imagen", .width = 200, .height = 104, .draw = draw_picture
+};
+
+static void show_picture(void)
+{
     picture = AR_NewPicture(160, 64);
     if (picture == AR_FAILED) {
         AR_Message("No hay memoria para la imagen.");
@@ -953,21 +1308,17 @@ static unsigned char picture;
     AR_FillRect(AR_CYAN, 0, 0, 160, 64);
     AR_FillEllipse(AR_YELLOW, 80, 32, 40, 20);
     AR_DrawInto(AR_THE_WINDOW);                 /* y otra vez en la ventana */
+    AR_Run(&picture_window);
+}
 ```
 
 Una imagen nueva contiene cualquier cosa: hay que dibujarla entera antes de usarla. Mientras se dibuja en ella, la x y la y empiezan en su esquina.
-
-Con `AR_EV_DRAW` se copia a la ventana:
-
-```
-    AR_DrawPicture(picture, 0, 0, 8, 8, 160, 64);
-```
 
 | Función | Qué hace |
 |---|---|
 | `unsigned char AR_NewPicture(unsigned int width, unsigned int height)` | Pide una imagen. Devuelve su número, o `AR_FAILED` si no hay sitio |
 | `unsigned char AR_FreePicture(unsigned char picture)` | La suelta. Al terminar el programa se sueltan solas |
-| `unsigned char AR_DrawInto(unsigned char picture)` | Desde ahora, todo lo que dibuja, dibuja en esa imagen. `AR_THE_WINDOW`: otra vez en la ventana |
+| `unsigned char AR_DrawInto(unsigned char picture)` | Desde ahora, todo lo que dibuja, dibuja en esa imagen. `AR_THE_WINDOW`: otra vez en la ventana. Lo que dibuja `.draw` va siempre a la ventana |
 | `unsigned char AR_DrawPicture(unsigned char picture, int from_x, int from_y, int x, int y, int width, int height)` | Copia una parte de la imagen, desde `from_x`, `from_y`, a la posición `x`, `y` |
 | `unsigned char AR_DrawFigure(unsigned char picture, int from_x, int from_y, int x, int y, int width, int height)` | Igual, sin los puntos de color `AR_LIGHT_GRAY`: se ve lo que hay detrás |
 
@@ -981,9 +1332,10 @@ Con `AR_EV_DRAW` se copia a la ventana:
 | La mayor | 512 x 80 | 1022 x 362 |
 | Entre todas | 80 líneas; cada imagen ocupa líneas enteras, de 16 en 16 | Lo que dejen libre las ventanas abiertas |
 
+- Las 80 líneas y las 8 imágenes se reparten entre todos los programas abiertos, también los minimizados. Por eso `AR_NewPicture` puede fallar aunque su imagen sea pequeña.
 - Con `AR_FULLSCREEN`, en ARdesk hay 208 líneas más, y la imagen mayor es de 512 x 208.
 - En ARdesk HD, pida las imágenes grandes antes de abrir la ventana.
-- Compruebe siempre si `AR_NewPicture` devuelve `AR_FAILED`.
+- Compruebe siempre si `AR_NewPicture` devuelve `AR_FAILED`. En ese caso, continúe sin la imagen, o muestre un aviso para que el usuario cierre otro programa.
 
 <a id="imagen-fichero"></a>
 
@@ -1007,12 +1359,16 @@ Cargar una imagen grande tarda varios segundos: ponga antes `AR_Wait(1)`.
 
 ### Figuras que se mueven
 
-El color `AR_LIGHT_GRAY` de una figura es transparente. Para moverla se repone el fondo donde estaba y se dibuja donde va, por ejemplo con cada `AR_EV_FRAME`:
+El color `AR_LIGHT_GRAY` de una figura es transparente. Para moverla se repone el fondo donde estaba y se dibuja donde va, en la función `frame` de la ventana:
 
 ```
+static void move_ball(void)                             /* .frame */
+{
     AR_DrawPicture(picture, bx, 24, 8 + bx, 32, 24, 16);    /* el fondo, donde estaba */
-    bx += 4;
+    if (bx < 120)
+        bx += 4;
     AR_DrawFigure(ball, 0, 0, 8 + bx, 32, 24, 16);          /* la figura, donde va */
+}
 ```
 
 Si parpadea, componga la escena en otra imagen con `AR_DrawInto` y cópiela a la ventana de una vez.
@@ -1036,7 +1392,7 @@ Si parpadea, componga la escena en otra imagen con `AR_DrawInto` y cópiela a la
 
 ## Los ficheros
 
-Las rutas son las de MSX-DOS 2 y se dan siempre enteras: `"A:\\CARPETA\\NOMBRE.EXT"` (en C, la barra se escribe dos veces). Una ruta ocupa 64 bytes como máximo.
+Las rutas son las de MSX-DOS 2 y se dan siempre enteras: `"A:\\CARPETA\\NOMBRE.EXT"`. Una ruta ocupa 64 bytes como máximo.
 
 <a id="entero"></a>
 
@@ -1048,11 +1404,11 @@ static char text[4001];
 
 ```
     size = AR_LoadFile(file_path, text, 4001);
-    if (AR_error)
-        AR_Message("No se ha podido leer.");
-    if (size > 4000) {
+    if (AR_error || size > 4000) {
+        AR_Message(AR_error ? "No se ha podido leer."
+                            : "El fichero es demasiado largo.");
         size = 0;
-        AR_Message("El fichero es demasiado largo.");
+        file_path[0] = 0;               /* para no guardar encima */
     }
     text[size] = 0;
 ```
@@ -1091,7 +1447,7 @@ El tamaño de un fichero es `AR_SeekFile(f, 0, AR_FROM_END)`.
 
 ### Elegir un fichero
 
-`AR_ChooseFile` abre la ventana de ARdesk para elegir un fichero. Devuelve 1, o 0 si se cancela.
+`AR_ChooseFile` abre la ventana de ARdesk para elegir un fichero. Devuelve 1, o 0 si el usuario lo cancela (`AR_error` es 0) o si hay un error.
 
 `unsigned char AR_ChooseFile(unsigned char mode, const char *title, char *path, char *name, const char *types)`
 
@@ -1102,11 +1458,18 @@ static char doc_name[13] = "NOTAS.TXT";
 
 ```
     if (AR_ChooseFile(AR_TO_OPEN, "Abrir un texto", doc_path, doc_name, "TXTDOC")) {
-        size = AR_LoadFile(doc_path, text, 4000);
-        if (AR_error)
-            AR_Message("No se ha podido leer.");
+        size = AR_LoadFile(doc_path, text, 4001);
+        if (AR_error || size > 4000) {
+            AR_Message(AR_error ? "No se ha podido leer."
+                                : "El fichero es demasiado largo.");
+            size = 0;
+            doc_path[0] = 0;            /* para no guardar encima */
+        }
+        text[size] = 0;
     }
+```
 
+```
     if (AR_ChooseFile(AR_TO_SAVE, "Guardar el texto", doc_path, doc_name, 0))
         if (!AR_FileExists(doc_path) || AR_AskReplace(doc_name))
             if (AR_SaveFile(doc_path, text, size))
@@ -1114,7 +1477,6 @@ static char doc_name[13] = "NOTAS.TXT";
 ```
 
 - `title` tiene 40 letras como máximo.
-
 - `path` tiene 64 bytes: al llamar, por dónde se empieza; al volver, la ruta entera del fichero elegido.
 - `name` tiene 13 bytes: al guardar, el nombre que se propone; al volver, el elegido.
 - `types` son extensiones de 3 letras seguidas (`"TXTDOC"`): el usuario puede ver solo esas. 16 como máximo. 0: sin esa lista.
@@ -1125,24 +1487,119 @@ static char doc_name[13] = "NOTAS.TXT";
 
 | Función | Qué hace |
 |---|---|
-| `unsigned char AR_FileExists(const char *path)` | 1 si existe. 0: no existe, o no se ha podido mirar (`AR_error`) |
-| `unsigned char AR_DeleteFile(const char *path)` | Lo borra. Devuelve un error |
+| `unsigned char AR_FileExists(const char *path)` | 1 si existe. 0: no existe (`AR_error` es `AR_ERR_NOT_FOUND`), o no se ha podido mirar (otro error) |
+| `unsigned char AR_DeleteFile(const char *path)` | Lo borra. También borra una carpeta, si está vacía. Devuelve un error |
 | `unsigned char AR_RenameFile(const char *path, const char *name)` | Le cambia el nombre: `name`, sin la carpeta |
+| `unsigned char AR_MakeFolder(const char *path)` | Crea una carpeta. `AR_ERR_EXISTS`: ya hay algo con ese nombre |
 | `unsigned char AR_FindFirst(const char *pattern, unsigned char attributes, AR_FileInfo *info)` | Busca el primer fichero de una carpeta |
 | `unsigned char AR_FindNext(AR_FileInfo *info)` | El siguiente. `AR_ERR_NOT_FOUND`: no hay más |
 | `unsigned char AR_GetFolder(char *path)` | La carpeta de ARdesk, con la barra final: 64 bytes |
-| `unsigned char AR_GetDosError(void)` | El número de MSX-DOS 2 del último error |
+| `unsigned char AR_GetProgramFolder(char *path)` | La carpeta del programa, con la barra final: 64 bytes. Es el sitio de sus ficheros |
+| `unsigned char AR_GetDosError(void)` | El número de MSX-DOS 2 del último error de un fichero. No lo cambian `AR_MakeFolder` ni `AR_OpenNext` |
 
 ```
     for (e = AR_FindFirst("A:\\*.TXT", 0, &info); !e; e = AR_FindNext(&info))
         add_name(info.name, info.size);
 ```
 
-`attributes` indica qué más se busca, además de los ficheros normales: `AR_A_FOLDER` (carpetas), `AR_A_HIDDEN` (ocultos), `AR_A_SYSTEM` (del sistema). En `info` están `name`, `size`, `attributes` (también con `AR_A_READ_ONLY`, solo de lectura), `date` y `time`. La fecha se lee con `AR_DAY(date)`, `AR_MONTH(date)` y `AR_YEAR(date)`, y la hora, con `AR_HOUR(time)` y `AR_MINUTE(time)`.
+`attributes` indica qué más se busca, además de los ficheros normales: `AR_A_FOLDER` (carpetas), `AR_A_HIDDEN` (ocultos), `AR_A_SYSTEM` (del sistema). En `info` están `name`, `size`, `attributes` (también con `AR_A_READ_ONLY`, solo de lectura), `date` y `time`. La fecha se lee con `AR_DAY(date)`, `AR_MONTH(date)` y `AR_YEAR(date)`, y la hora, con `AR_HOUR(time)` y `AR_MINUTE(time)`. Con `AR_A_FOLDER`, en una subcarpeta salen también `.` (ella misma) y `..` (la de arriba): sálteselas al recorrer carpetas.
+
+<a id="imprimir"></a>
+
+## Imprimir
+
+<a id="impresora"></a>
+
+### Una lista de líneas
+
+Una función del programa escribe el documento línea a línea. ARdesk lo imprime mientras el usuario sigue trabajando, con la impresora que tenga elegida.
+
+```
+static unsigned char printed;
+
+static void print_list(void)
+{
+    printed = 0;
+    if (AR_PrintOpen("Lista"))
+        return;
+    AR_PrintLine("La compra", AR_PRINT_BOLD + AR_PRINT_CENTER);
+    if (AR_PrintLine("Pan", 0))
+        AR_PrintCancel();                   /* el disco, lleno... */
+    else if (!AR_PrintClose())
+        printed = 1;
+}
+
+static void print_now(void)                 /* la opción Imprimir */
+{
+    print_list();
+    if (!printed)
+        AR_Message("No se ha podido imprimir.");
+}
+```
+
+| Función | Qué hace |
+|---|---|
+| `unsigned char AR_PrintOpen(const char *name)` | Empieza un trabajo. El nombre es el que se ve en la cola; 0, sin él |
+| `unsigned char AR_PrintLine(const char *text, unsigned char format)` | Una línea: 200 letras como máximo |
+| `unsigned char AR_PrintPage(void)` | Pasa a otra hoja |
+| `unsigned char AR_PrintClose(void)` | Termina, y empieza a imprimirse |
+| `unsigned char AR_PrintCancel(void)` | Lo anula: no se imprime nada |
+
+Si una función devuelve un error, anule el trabajo con `AR_PrintCancel`: hasta que se cierra o se anula no se puede empezar otro. Sin un trabajo empezado, las demás devuelven `AR_ERR_SERVICE`.
+
+El formato de una línea es 0 o la suma de `AR_PRINT_BOLD` (negrita), `AR_PRINT_ITALIC` (cursiva), `AR_PRINT_UNDERLINE` (subrayada) y una colocación: `AR_PRINT_CENTER` (centrada), `AR_PRINT_RIGHT` (a la derecha) o `AR_PRINT_JUSTIFY` (justificada).
+
+<a id="imprimir-dibujos"></a>
+
+### Dibujos e imágenes
+
+Se ponen entre las líneas, entre `AR_PrintOpen` y `AR_PrintClose`:
+
+```
+static void print_pictures(void)
+{
+    if (AR_PrintOpen("Dibujos"))
+        return;
+    AR_PrintLine("El dibujo", 0);
+    AR_PrintPicture(picture, 0, 0, 160, 64, 20);    /* una imagen del programa */
+    AR_PrintLine("La foto", 0);
+    AR_PrintImage(photo_path, 160, 64, 20);         /* la de un fichero */
+    AR_PrintClose();
+}
+```
+
+| Función | Qué hace |
+|---|---|
+| `unsigned int AR_PrintWidth(void)` | Las columnas que caben a lo ancho del papel. 0: un error |
+| `unsigned char AR_PrintPicture(unsigned char picture, unsigned int x, unsigned int y, unsigned int width, unsigned int height, unsigned int left)` | Una parte de una imagen del programa (ver [Las imágenes](#imagenes)), con una columna por punto, a `left` columnas del margen. Lo que no cabe a la derecha del papel se recorta. La parte tiene que estar dentro de la imagen |
+| `unsigned char AR_PrintImage(const char *path, unsigned int width, unsigned int height, unsigned int left)` | La imagen de un fichero, ajustada a ese ancho y ese alto. Sale en color en un PDF, en la vista previa y en una impresora Wi-Fi |
+
+Mientras se imprime, `AR_PrintImage` necesita sitio para una imagen de ese tamaño: en ARdesk, 80 líneas como máximo (ver [Cuánto cabe](#sitio-imagenes)). Si no lo hay, devuelve un error y el documento sigue sin ella.
+
+<a id="vista-previa"></a>
+
+### Vista previa, PDF y móvil
+
+La misma función que imprime sirve también para esto:
+
+```
+    if (AR_PrintPreview(print_list, "Lista"))
+        AR_Message("No se puede ver.");
+```
+
+| Función | Qué hace |
+|---|---|
+| `unsigned char AR_PrintPreview(AR_Function print, const char *name)` | Abre una ventana con las hojas, y con botones para ampliar, imprimir, guardar en PDF o enviar al móvil. `name`: el nombre del documento, para su PDF |
+| `unsigned char AR_PrintToPdf(AR_Function print, const char *path)` | Hace un PDF |
+| `unsigned char AR_PrintToPhone(AR_Function print, unsigned char paper)` | Envía un PDF al móvil del usuario. `paper` 1: el móvil, además, lo imprime. ARdesk muestra los avisos |
+
+- `AR_PrintPreview` vuelve en cuanto la ventana está abierta. La cierra el usuario.
+- La función hace un documento, con un `AR_PrintOpen` y un `AR_PrintClose`. Si no imprime nada, el error es `AR_ERR_FILE`.
+- Todo lo de este capítulo necesita que el programa se haya abierto desde el escritorio.
 
 <a id="datos"></a>
 
-## Portapapeles, impresora y memoria
+## Portapapeles, sonido y memoria
 
 <a id="portapapeles"></a>
 
@@ -1156,31 +1613,23 @@ Guarda un texto, y es el mismo para todos los programas.
 | `unsigned char AR_SetClipboard(const char *text, unsigned int size)` | Copia un texto: 16381 letras como máximo |
 | `unsigned int AR_GetClipboard(char *text, unsigned int max)` | Lo pega en `text`: hasta `max` letras y un 0. Devuelve las letras |
 
-<a id="impresora"></a>
+<a id="sonido"></a>
 
-### La impresora
+### El sonido
 
-Se escribe línea a línea, y ARdesk imprime mientras el usuario sigue trabajando, con la impresora que tenga elegida.
+Un sonido cada vez. Baja y se apaga solo, mientras el programa sigue:
 
 ```
-    if (!AR_PrintOpen("Lista")) {
-        AR_PrintLine("La compra", AR_PRINT_BOLD + AR_PRINT_CENTER);
-        AR_PrintLine("Pan", 0);
-        AR_PrintClose();
-    }
-    if (AR_error)
-        AR_Message("No se ha podido imprimir.");
+    AR_Sound(440, 5);               /* un la, medio segundo */
 ```
 
 | Función | Qué hace |
 |---|---|
-| `unsigned char AR_PrintOpen(const char *name)` | Empieza un trabajo. El nombre es el que se ve en la cola; 0, sin él |
-| `unsigned char AR_PrintLine(const char *text, unsigned char format)` | Una línea: 200 letras como máximo |
-| `unsigned char AR_PrintPage(void)` | Pasa a otra hoja |
-| `unsigned char AR_PrintClose(void)` | Termina, y empieza a imprimirse |
-| `unsigned char AR_PrintCancel(void)` | Lo anula: no se imprime nada |
+| `void AR_Sound(unsigned int hertz, unsigned char tenths)` | Una nota: su frecuencia, de 28 en adelante, y cuánto dura, en décimas de segundo (93 como máximo) |
+| `void AR_Noise(unsigned char tenths)` | Un ruido: un golpe, una explosión |
+| `void AR_Silence(void)` | Silencio, ahora |
 
-El formato de una línea es 0 o la suma de `AR_PRINT_BOLD` (negrita), `AR_PRINT_ITALIC` (cursiva), `AR_PRINT_UNDERLINE` (subrayada) y una colocación: `AR_PRINT_CENTER` (centrada), `AR_PRINT_RIGHT` (a la derecha) o `AR_PRINT_JUSTIFY` (justificada).
+Para una música, use otra librería: ver [Con otras librerías](#otras).
 
 <a id="bloques"></a>
 
@@ -1270,6 +1719,57 @@ Los bloques están hechos de segmentos de 16 KB, que también se pueden usar sue
 
 `offset` va de 0 a 16383, y `offset + size` no puede pasar de 16384. Los segmentos se devuelven solos al terminar el programa.
 
+<a id="red"></a>
+
+## La red
+
+Una conexión TCP a la vez, con la red que tenga el MSX. El programa pone `AR_NETWORK` en `AR_PROGRAM`.
+
+```
+static char answer[512];
+static unsigned char asking;                /* esperando la respuesta */
+
+static void ask(void)                       /* un botón */
+{
+    static const char question[] = "GET / HTTP/1.0\r\nHost: example.com\r\n\r\n";
+
+    if (!AR_NetConnect("example.com", 80) &&
+        !AR_NetSend(question, sizeof(question) - 1)) {
+        asking = 1;
+        return;
+    }
+    AR_Message(AR_error == AR_ERR_NET ? "No hay red." :
+               AR_error == AR_ERR_HOST ? "No contesta." : "No se ha podido preguntar.");
+}
+
+static void listen(void)                    /* .frame: lo que va llegando */
+{
+    unsigned int n;
+
+    if (!asking)
+        return;
+    n = AR_NetReceive(answer, sizeof(answer));
+    if (n)
+        got += n;
+    else if (AR_error == AR_ERR_CLOSED) {   /* ha acabado */
+        AR_NetClose();
+        asking = 0;
+    }
+}
+```
+
+| Función | Qué hace |
+|---|---|
+| `unsigned char AR_NetConnect(const char *host, unsigned int port)` | Conecta con un nombre o una IP. Espera la respuesta: normalmente, 10 segundos como máximo; con una tarjeta de red sin cable, hasta unos 25. `AR_ERR_NET`: no hay red. `AR_ERR_HOST`: no contesta, o el nombre tiene más de 63 letras |
+| `unsigned char AR_NetListen(unsigned int port)` | Espera a que otro ordenador se conecte. Vuelve en el momento: se mira con `AR_NetStatus` |
+| `unsigned char AR_NetStatus(void)` | `AR_NET_WAITING`, esperando; `AR_NET_OPEN`, conectado; `AR_NET_CLOSED`, sin conexión: el otro lado la ha cerrado, aunque puede quedar algo por leer |
+| `unsigned char AR_NetSend(const void *data, unsigned int size)` | Envía. Devuelve un error |
+| `unsigned int AR_NetReceive(void *buffer, unsigned int max)` | Lo que ha llegado ya, hasta `max` bytes, sin esperar. 0: nada todavía o, si `AR_error` es `AR_ERR_CLOSED`, el otro lado ha cerrado |
+| `void AR_NetClose(void)` | Cierra la conexión. Al terminar el programa se cierra sola |
+| `unsigned char AR_NetAddress(char *text)` | La IP de este MSX, como texto: 16 bytes |
+
+Los datos pueden llegar en trozos de cualquier tamaño: siga leyendo hasta tener todos los que espera, o hasta `AR_ERR_CLOSED`. No hay conexiones seguras (`https`).
+
 <a id="dos-versiones"></a>
 
 ## Un programa para las dos versiones
@@ -1278,27 +1778,49 @@ Los bloques están hechos de segmentos de 16 KB, que también se pueden usar sue
 |---|---|---|
 | Pantalla | 512 x 212, puntos el doble de altos que de anchos | 640 x 480, puntos casi cuadrados |
 | Colores | 4 (16 con V9968 o V9990) | 16 |
-| Letra | 8 x 8 puntos | 15 puntos de alto; cada letra tiene su ancho |
+| Letra | 8 puntos de alto; cada letra tiene su ancho | 15 puntos de alto; cada letra tiene su ancho |
 | Fondo de la ventana (`AR_C_WINDOW`) | Blanco | Gris |
 
 Para que el mismo programa quede bien en las dos:
 
 1. Ponga `AR_CLASSIC + AR_HD` en `AR_PROGRAM`.
 2. Haga la ventana de 512 x 212 como máximo, o elija el tamaño con `AR_IsHD()` antes de abrirla.
-3. Coloque los controles y las listas con las medidas de `AR_screen` y de `AR_GetInside`, no con números fijos.
+3. Coloque los controles y las listas con las medidas de `AR_screen` y de `AR_inside`, no con números fijos.
 4. Mida los textos con `AR_TextWidth`.
-5. Rellene el fondo con `AR_C_WINDOW` antes de dibujar.
-6. Use los colores del interfaz, salvo en los dibujos.
-7. Elija el tamaño de las imágenes con `AR_IsHD()`: en ARdesk caben menos (ver [Cuánto cabe](#sitio-imagenes)).
-8. Lo del capítulo [Solo en ARdesk HD](#solo-hd), solo si `AR_IsHD()` es 1.
+5. Use los colores de la interfaz, salvo en los dibujos.
+6. Elija el tamaño de las imágenes con `AR_IsHD()`: en ARdesk caben menos (ver [Cuánto cabe](#sitio-imagenes)).
+7. Lo del capítulo [Solo en ARdesk HD](#solo-hd), solo si `AR_IsHD()` es 1.
+
+![El primer programa en ARdesk HD](img/hellohd.png)
+
+*El primer programa en ARdesk HD*
+
+La función `draw` es el sitio para colocar los controles, porque se dibujan después:
 
 ```
-    AR_Rect r;
+static AR_Control ok_form[] = {
+    AR_FORM,
+    AR_CTL_DEFAULT(8, 0, 80, "Aceptar", AR_Quit),
+    AR_FORM_END
+};
 
-    AR_GetInside(&r);
-    AR_FillRect(AR_C_WINDOW, 0, 0, r.width, r.height);
-    form.control[C_OK].y = r.height - AR_screen.control_height - 8;
-    list.height = form.control[C_OK].y - 16;
+static void draw_sizes(void)
+{
+    ok_form[1].y = AR_inside.height - AR_screen.control_height - 8;
+    AR_DrawFrame(AR_C_FRAME, 8, 8, AR_inside.width - 16, ok_form[1].y - 16);
+}
+
+static AR_Window sizes_window = {               /* (sin const) */
+    .title = "A medida", .width = 240, .height = 120,
+    .draw = draw_sizes, .form = ok_form
+};
+
+static void open_sized(void)
+{
+    if (AR_IsHD())
+        sizes_window.height = 200;
+    AR_Run(&sizes_window);
+}
 ```
 
 <a id="solo-hd"></a>
@@ -1316,6 +1838,8 @@ ARdesk HD mueve hasta 16 figuras sobre un fondo con una sola llamada. El fondo e
 ```
 static AR_SPRITES(ships, 2);
 ```
+
+Se preparan al empezar, antes de abrir la ventana:
 
 ```
     field = AR_NewPicture(200, 100);            /* el fondo */
@@ -1343,19 +1867,21 @@ static AR_SPRITES(ships, 2);
     ships.sprite[1].from_x = 32;                /* el otro dibujo */
 ```
 
-Con `AR_EV_DRAW` se dibujan el fondo y las figuras:
+La función `draw` de la ventana dibuja el fondo y las figuras. Para moverlas, por ejemplo en `frame`, se cambian sus posiciones y se llama una vez:
 
 ```
+static void draw_ships(void)                    /* .draw */
+{
     AR_DrawPicture(field, 0, 0, ships.x, ships.y, 200, 100);
     AR_ShowSprites(field, &ships);
-```
+}
 
-Y para moverlas, por ejemplo con `AR_EV_FRAME`, se cambian sus posiciones y se llama una vez:
-
-```
+static void move_ships(void)                    /* .frame */
+{
     ships.sprite[0].x += 2;
     ships.sprite[1].y--;
     AR_DrawSprites(field, &ships);
+}
 ```
 
 | Función | Qué hace |
@@ -1376,9 +1902,9 @@ De cada figura (`AR_Sprite`) el programa pone:
 
 - La primera de la tabla es la que queda más abajo. El color `AR_LIGHT_GRAY` es transparente.
 - `AR_SPRITES(nombre, 16)` es lo máximo. `count` dice cuántas se usan.
-- Después de cambiar posiciones, llame a `AR_DrawSprites` antes de pedir otro evento.
+- Después de cambiar posiciones, llame a `AR_DrawSprites` en la misma función.
 - Para quitar figuras, póngalas en `AR_SPRITE_OFF` y llame a `AR_DrawSprites`; después se puede bajar `count`. Haga lo mismo antes de cambiar `width` o `height` por otros menores.
-- Lo que tenga que quedarse en el fondo (un disparo, una ficha comida) se pinta en su imagen con `AR_DrawInto`. Para que se vea en el momento, dibújelo también en la ventana, o repita lo de `AR_EV_DRAW`.
+- Lo que tenga que quedarse en el fondo (un disparo, una ficha comida) se pinta en su imagen con `AR_DrawInto`. Para que se vea en el momento, dibújelo también en la ventana, o llame a `AR_Redraw`.
 - La ventana no puede llevar `AR_W_RESIZE`.
 - Devuelven `AR_ERR_NOT_FOUND` si falta la imagen del fondo o la de trabajo, o esta es pequeña.
 
@@ -1406,7 +1932,7 @@ static unsigned char palette[48] = {
 |---|---|
 | `unsigned char AR_SetPalette(const unsigned char *colors)` | Los colores de la ventana de arriba, que tiene que estar ya abierta: 48 bytes. 0: los de ARdesk |
 
-Los colores cambian en toda la pantalla mientras la ventana está arriba, también en el escritorio y en el interfaz. Al pasar a otra ventana o al cerrarla vuelven los de ARdesk. Deje bien visibles `AR_BLACK`, `AR_WHITE` y los grises: con ellos se dibujan las ventanas.
+Los colores cambian en toda la pantalla mientras la ventana está arriba, también en el escritorio y en la interfaz. Al pasar a otra ventana o al cerrarla vuelven los de ARdesk. Deje bien visibles `AR_BLACK`, `AR_WHITE` y los grises: con ellos se dibujan las ventanas.
 
 <a id="hd-letras"></a>
 
@@ -1459,7 +1985,7 @@ Las letras de ARdesk:
 - Las letras, las imágenes y las ventanas abiertas comparten la memoria de vídeo. Cargue primero las letras y luego las imágenes, y compruebe el error de `AR_LoadFont`: `AR_ERR_MEMORY` si no hay sitio.
 - Con una letra que no se ha cargado, `AR_DrawFont` no dibuja nada y devuelve `AR_ERR_SERVICE`.
 
-En `AR_DrawTextColor` hay además un estilo, `AR_EACH_8`, que se puede sumar a `AR_BOLD`: la letra de las ventanas, cada una en 8 puntos, para que las columnas queden alineadas. Es una sola línea y no pinta el fondo. En ARdesk el estilo no hace falta: su letra ya es así.
+En `AR_DrawTextColor` hay además un estilo, `AR_EACH_8`, que se puede sumar a `AR_BOLD`: la letra de las ventanas, cada una en 8 puntos, para que las columnas queden alineadas. Es una sola línea y no pinta el fondo.
 
 <a id="hd-lhd"></a>
 
@@ -1476,8 +2002,6 @@ Un fichero .LHD lleva de 1 a 8 letras distintas:
 | 16... | 8 bytes por cada una: 18; 1 o 2 (bytes por fila); 5 o 6 (5 si es 1 byte por fila); 32; cuántos dibujos tiene, un múltiplo de 4, 160 como máximo; 0; y, en dos bytes, dónde empiezan en el fichero |
 
 Los dibujos van seguidos, desde el código 32. Cada uno ocupa 32 bytes (64 con 2 bytes por fila): sus 18 filas de arriba abajo, con el punto de la izquierda en el bit más alto, y el resto a 0. La librería mide cada dibujo y deja un punto de separación. Para dejar otra, cambie `font.widths[código - 32]` después de cargarla.
-
-Si carga dos ficheros, póngales nombres bien distintos: ARdesk HD puede confundir dos nombres con las mismas letras en otro orden (`LETRA12.LHD` y `LETRA21.LHD`).
 
 <a id="hd-dibujo"></a>
 
@@ -1511,7 +2035,7 @@ static const unsigned char hd_orders[] = {
 | `unsigned char AR_DrawBoxes(int x, int y, int width, int height, const AR_Box *boxes, unsigned int count)` | Muchos rectángulos rellenos: más rápido que uno a uno. Los cuatro primeros datos son la zona donde están todos |
 
 - En las listas de `AR_Draw`: `AR_DO_ICON` y `AR_DO_BOXES`. Detrás de `AR_DO_BOXES` van los `AR_DO_RECT`, tantos como se ha dicho, 255 como máximo.
-- `AR_DOUBLE`, sumado al color en `AR_DrawLine` o `AR_DO_LINE`, hace la raya de 2 puntos de alto. Si no cabe entera, sale de 1.
+- `AR_DOUBLE`, sumado al color en `AR_DrawLine` o `AR_DO_LINE`, hace la raya de 2 puntos de alto.
 
 Los iconos: `AR_ICON_PROGRAM`, `AR_ICON_FOLDER`, `AR_ICON_TEXT`, `AR_ICON_HARD_DISK`, `AR_ICON_TRASH`, `AR_ICON_FLOPPY`, `AR_ICON_RAM_DISK`, `AR_ICON_BATCH`, `AR_ICON_PICTURE`, `AR_ICON_ARD`, `AR_ICON_DOCUMENT`, `AR_ICON_ROM`, `AR_ICON_BASIC`, `AR_ICON_DISK_IMAGE`, `AR_ICON_AREDIT`, `AR_ICON_PRINTER`, `AR_ICON_SHEET`, `AR_ICON_ARCALC`, `AR_ICON_APPLICATIONS`, `AR_ICON_INTERNET`, `AR_ICON_GAMES`, `AR_ICON_ARPAINT`, `AR_ICON_ARTERM`, `AR_ICON_MINES`, `AR_ICON_PACMAN`, `AR_ICON_INVADERS`, `AR_ICON_ARIRC`, `AR_ICON_MAIL`, `AR_ICON_FLEET`, `AR_ICON_WEB` y `AR_ICON_UTILITIES`.
 
@@ -1523,19 +2047,24 @@ Con el botón del ratón pulsado, un contorno sigue al puntero hasta que se suel
 
 ```
 static AR_Rect piece = { 20, 20, 32, 32 };      /* x, y, ancho, alto */
-```
 
-```
-    if (ev.type == AR_EV_CLICK && ev.x >= piece.x && ev.x < piece.x + piece.width
-        && ev.y >= piece.y && ev.y < piece.y + piece.height && AR_DragBox(&piece, 1)) {
-        AR_FillRect(AR_C_WINDOW, 0, 0, 300, 200);
-        AR_FillRect(AR_RED, piece.x, piece.y, piece.width, piece.height);
-    }
+static void draw_piece(void)                    /* .draw */
+{
+    AR_FillRect(AR_RED, piece.x, piece.y, piece.width, piece.height);
+}
+
+static void drag_piece(void)                    /* .click */
+{
+    if (AR_event.x >= piece.x && AR_event.x < piece.x + piece.width
+        && AR_event.y >= piece.y && AR_event.y < piece.y + piece.height
+        && AR_DragBox(&piece, 1))
+        AR_Redraw();
+}
 ```
 
 | Función | Qué hace |
 |---|---|
-| `unsigned char AR_DragBox(AR_Rect *rect, unsigned char button)` | Se llama al recibir el clic. `button`: 1, el izquierdo; 2, el derecho. Devuelve 1 si se ha movido, y `x` e `y` son ya los nuevos; 0, si solo ha sido un clic |
+| `unsigned char AR_DragBox(AR_Rect *rect, unsigned char button)` | Se llama en la función del clic. `button`: 1, el izquierdo; 2, el derecho. Devuelve 1 si se ha movido, y `x` e `y` son ya los nuevos; 0, si solo ha sido un clic |
 
 - El rectángulo mide 127 x 255 como máximo. Con uno mayor devuelve 0 y pone `AR_ERR_SERVICE` en `AR_error`.
 - El contorno se puede llevar a cualquier sitio de la pantalla: compruebe si ha quedado dentro de la ventana.
@@ -1560,8 +2089,8 @@ Un programa puede quedarse un rato con la pantalla entera y dibujar en la V9990 
 
 - El programa pone todos los registros que necesite, también los colores y el del borde (R#15, que queda en 1), y enciende la imagen (R#8). Al empezar, la pantalla tiene el modo de ARdesk HD: B6, 640 x 480 y 16 colores, con 512 bytes por línea.
 - Escriba solo en lo que se ve en ese modo: las líneas 0 a 479, de 512 bytes cada una, y en ellas los 320 primeros bytes. En lo demás están las letras, los iconos y las imágenes de las ventanas. Un modo que use otra parte de la memoria de vídeo las estropea.
-- Entre las dos llamadas no use las funciones que dibujan, abren avisos o esperan eventos. El teclado se lee con las de la BIOS o con las de otra librería.
-- Después de `AR_ReturnScreen` la ventana puede recibir `AR_EV_DRAW`, como siempre.
+- Entre las dos llamadas no use las funciones que dibujan o abren avisos, ni `AR_Update`, `AR_Working` o `AR_WaitKey`. El teclado se lee con las de la BIOS o con las de otra librería.
+- Después de `AR_ReturnScreen`, ARdesk dibuja otra vez las ventanas, con su función `draw`.
 
 <a id="otras"></a>
 
@@ -1597,13 +2126,12 @@ La librería se puede usar en el mismo programa que MSXgl o Fusion-C. Sus nombre
 
 ### Normas de un programa
 
-1. **Solo dentro de la ventana y con las funciones de la librería.** No escriba en el VDP, la paleta, los sprites ni la memoria de vídeo, ni cambie el modo de pantalla.
-2. **Repetir el dibujo** con `AR_EV_DRAW` y `AR_EV_RESIZE`, en cualquier momento.
-3. **Comprobar los errores.** Puede faltar memoria o sitio en el disco: se indica con un aviso y se continúa.
-4. Preguntar antes de perder cambios: `AR_AskSave`.
-5. No llamar a la librería desde una interrupción, ni desde las funciones que llama una lista.
-6. Cerrar los ficheros y dejar el sonido en silencio antes de terminar.
-7. Las teclas habituales: `^C` copiar, `^X` cortar, `^V` pegar, `^A` seleccionar todo, `^Z` deshacer.
+Un programa cumple las normas de [Normas de un programa](start.es.md#lista-normas) y, en C, también estas:
+
+1. Haga corta cada función del programa: mientras se ejecuta, ARdesk espera. En un trabajo largo, `AR_Working`, pero nunca con un fichero a medio grabar (ver [Trabajos largos](#largos)).
+2. No llame a la librería desde las funciones `text` y `check` de una lista.
+3. Declare `static` las tablas y los textos largos (ver [La memoria](#memoria)).
+4. Si usa el sonido de otra librería, déjelo en silencio antes de terminar.
 
 <a id="limites"></a>
 
@@ -1616,13 +2144,17 @@ La librería se puede usar en el mismo programa que MSXgl o Fusion-C. Sus nombre
 | Ventanas con menús | 1 a la vez |
 | Menús, y opciones en cada uno | 8 y 14 |
 | Interruptores de menú | 16 |
-| Controles en un formulario | 16 |
+| Controles en una ventana | 16 |
 | Ancho de cada botón de `AR_CTL_SEGMENTS` | 255 |
 | Letras en un campo | 63 |
 | Columnas en una lista | 8 |
 | Pestañas | 16 |
+| Funciones de `AR_Every` | 4, de 3000 décimas de segundo |
+| Lo guardado para deshacer | 16 KB |
 | Letras en `AR_DrawText` | 120 |
+| Letras en `AR_LetterAt` | 120 |
 | Letras en `AR_DrawFixed` | 80 |
+| Letras en `AR_DrawFixedColors` | 255 |
 | Letras cargadas con `AR_LoadFont` | 8 (la de títulos, 2) |
 | Figuras de `AR_SPRITES` | 16, de 32 x 32 |
 | Rectángulo de `AR_DragBox` | 127 x 255 |
@@ -1636,9 +2168,12 @@ La librería se puede usar en el mismo programa que MSXgl o Fusion-C. Sus nombre
 | Letras en `AR_AskText` y `AR_DLG_TEXT` | 60 |
 | Letras del nombre en `AR_AskSave` y `AR_AskReplace` | 40 |
 | Letras del título en `AR_ChooseFile`, y extensiones | 40 y 16 |
+| La ruta de un fichero, o de una carpeta | 63 letras |
+| El programa y el fichero de `AR_OpenNext` | 78 letras |
+| Letras en `AR_PrintLine` | 200 |
 | Portapapeles | 16381 letras |
-
-La librería no tiene funciones para crear carpetas, usar la red ni deshacer.
+| Un sonido de `AR_Sound` | 9,3 segundos |
+| Conexiones de red | 1 a la vez |
 
 <a id="fallos"></a>
 
@@ -1647,11 +2182,14 @@ La librería no tiene funciones para crear carpetas, usar la red ni deshacer.
 | Lo que ocurre | Causa |
 |---|---|
 | «SDCC? It must be in the PATH», al compilar | El sistema no encuentra el compilador: instale SDCC y añada su carpeta `bin` al PATH. Abra de nuevo la línea de órdenes |
-| «This program is too big», al compilar o al abrirlo | El programa y sus variables pasan de BFFFh. Pase las tablas grandes a un bloque |
+| «too big. The program and its variables must end before C000h», al compilar, o «This program is too big», al abrirlo | El programa y sus variables pasan de BFFFh. Pase las tablas grandes a un bloque |
 | «This program needs ARdesk 2.0» | Se ha abierto fuera de ARdesk |
 | El programa no sale en el grupo de ARdesk HD | Falta `AR_HD` en `AR_PROGRAM` |
 | Se cuelga al entrar en una función | Una tabla grande dentro de ella: declárela `static` |
+| Los datos cambian, pero la ventana no | Falta `AR_Redraw` después de cambiarlos |
+| Un control no hace nada | Su función es 0, o falta `.form` en la ventana |
 | Un texto de una tabla sale mal | Con SDCC 3.6.0, un texto puesto directamente en un campo `void *`: declárelo antes en su propia tabla de letras |
+| El compilador rechaza `{ texto[1], 40 }` en un `AR_Field` («pointer types incompatible» o «not a constant expression») | `texto` es una tabla de dos dimensiones: escriba `&texto[1][0]` |
 | El enlazador avisa de que faltan `__mulint` u otros nombres parecidos | Falta la librería de SDCC para el Z80: revise su instalación |
-| El enlazador avisa de que falta `_sprintf` | La librería de SDCC para el Z80 está modificada (se hace a veces para Fusion-C): instale la original |
+| El enlazador avisa de que falta `_sprintf` | La librería de SDCC para el Z80 está modificada (se hace a veces para Fusion-C): añada `fusion.lib` o instale la original. Ver [SDCC y Fusion-C](start.es.md#fusionc) |
 | Se ha modificado la librería y nada cambia | Compílela de nuevo con `buildlib.bat` o `buildlib.sh` |

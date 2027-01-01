@@ -5,6 +5,7 @@
 
         .module ar_fexists
         .include "ar.inc"
+        .globl  _ar_result
 
         .area   _CODE
 _AR_FileExists::
@@ -14,8 +15,13 @@ _AR_FileExists::
         push    bc
         ld      a, #1
         SIS     SIS_F_ABRE
-        ld      l, #0
-        ret     C
+        jr      C, 1$
         SIS     SIS_F_CIERRA
+        xor     a, a
+        call    _ar_result
         ld      l, #1
+        ret
+1$:
+        call    _ar_result              ; (el porqué, en AR_error)
+        ld      l, #0
         ret

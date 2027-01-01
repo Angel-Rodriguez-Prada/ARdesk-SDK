@@ -8,9 +8,11 @@
 ; ============================================================
 
 ; ---- Puertos del VDP ----
+    IFNDEF EN_V9968         ; (los del cartucho: arpaint/ap_v9968.inc)
 VDP_DATA    EQU 98h
 VDP_CTRL    EQU 99h
 VDP_IND     EQU 9Bh
+    ENDIF
 
 ; ---- VRAM en SCREEN 6 (GRAPHIC 5): 512 x 212, 4 colores ----
 ; 1 byte = 4 píxeles (2 bits cada uno); 128 bytes por línea.
@@ -23,6 +25,10 @@ SPR_PAT     EQU 7800h       ; patrones de sprites (R#6: de 2 en 2 KB; el 7A00h
                             ; del TH, Apéndice 5, no puede ser)
 SPR_COL     EQU 7400h       ; colores de sprites (512 bytes antes de atributos)
 SPR_ATR     EQU 7600h       ; atributos de sprites
+; La letra del sistema (sis_letra.asm), en la línea 212 de la página 0
+FNT_VRAM    EQU 6A00h       ; (por filas: la fila y de la letra c, en FNT_VRAM +
+                            ; y*256 + c)
+FNT_RESTO   EQU FNT_VRAM+256*8  ; (la negrita y la firma)
 ; El ratón de la carga (RATON.SPR: sis3_anima.asm; detrás de los dibujos de
 ; los programas de los grupos, ICONOS_DIN_Y: los ASSERT, en anima.asm)
 AN_VRAM     EQU 720 * 128   ; (17 bits: 16800h)

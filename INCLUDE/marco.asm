@@ -47,6 +47,9 @@
 ;   APP_VUELTA_F, tras cada evento (la página 2 de un programa que la cambia).
 ;   Y con DEFINE APP_ANTES, APP_ANTES_F, antes de la acción de un menú o un botón (conserva
 ;   HL y BC).
+; - Si se queda la pantalla y se puede minimizar (F_MINI en tools/arp.py y
+;   DEFINE APP_MINI, antes de incluirlo; solo la clásica): APP_VUELVE, al volver:
+;   su barra de menús, la VRAM que pide y SIS V_REDIBUJA con HL = 0.
 ; Pueden cambiar todos los registros. Para acabar: CALL MARCO_SALIR (se
 ; sale al volver al marco, a DESK o al DOS).
 ; Y APP_SIS_MIN: la versión de la interfaz del sistema que necesita
@@ -87,6 +90,10 @@ MARCO_BUCLE:
 BUCLE:                      ; (las pruebas: tools/lib.tcl, al_arrancar)
     SIS EV_SIGUIENTE
 .evento:                    ; (un evento ya leído, de una aplicación: A, y lo suyo)
+    IFDEF APP_MINI          ; (vuelve de estar minimizado)
+    CP SE_VUELVE
+    JR Z,.minimizado
+    ENDIF
     IFDEF APP_ACCESORIOS    ; (los de la ventana de un accesorio, a su
     CALL ACC_EVENTO         ; módulo: base/acc_host.asm)
     JR C,.vuelta
@@ -149,6 +156,11 @@ BUCLE:                      ; (las pruebas: tools/lib.tcl, al_arrancar)
 .tamano:
     CALL APP_TAMANO
     JR .vuelta
+    IFDEF APP_MINI
+.minimizado:
+    CALL APP_VUELVE
+    JR .vuelta
+    ENDIF
 .tecla:
     CALL APP_TECLA
     JR .vuelta
@@ -242,6 +254,22 @@ MARCO_SALIR:
     LD A,1
     LD (marco_salir),A
     RET
+
+    IFDEF APP_MINI_MENU
+; ---- «Minimizar», en un menú: uno sin ventana (ARTERM). El sistema pasa a
+; DESK como por un hueco sin pintar (SIS_FONDO, bit 1: sis_eventos.asm); a la
+; vuelta, su pantalla. Si DESK le pide que acabe (Cerrar, en la barra), fuera ----
+ACC_MINIMIZA:
+    LD A,2
+    LD (SIS_FONDO),A
+    SIS EV_MIRA
+    PUSH AF
+    CALL APP_VUELVE
+    POP AF
+    CP SE_CERRAR
+    JP Z,APP_CERRAR
+    RET
+    ENDIF
 
     IFDEF BANCOS
 ; ---- Sin memoria para los bancos, o sin poder leerlos del .ARP: un aviso

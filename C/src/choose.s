@@ -6,7 +6,7 @@
 
         .module ar_choose
         .include "ar.inc"
-        .globl  _ar_result, _ar_top_again
+        .globl  _ar_result, _ar_top_again, _ar_draw_window, _AR_screen, _ar_tr
 
 DF_TIPOS        = 0x40
 
@@ -20,6 +20,9 @@ _AR_ChooseFile::
         ld      de, #table
         ld      bc, #9
         ldir
+        ld      hl, #table + 1
+        ld      a, #TR_WORD
+        call    _ar_tr
         ld      hl, (table + 7)
         ld      a, h
         or      a, l
@@ -29,8 +32,25 @@ _AR_ChooseFile::
         or      a, #DF_TIPOS
         ld      (hl), a
 1$:
+_ar_choose::                            ; HL = la tabla (DF_*)
         SIS     SIS_D_FICHERO
         call    _ar_top_again
+        push    af
+        ;; La clásica no guarda lo que tapa el selector: lo vuelve a dibujar
+        ;; una ventana en cada evento, y un aviso o un trabajo largo saldrían
+        ;; con él aún detrás. Aquí, de una vez (como MARCO_FICHERO, marco.asm)
+        ld      a, (_AR_screen + 3)
+        or      a, a
+        jr      NZ, 2$
+        ld      hl, #draw
+        SIS     SIS_V_DIBUJO
+        SIS     SIS_V_ACTIVA
+        SIS     SIS_V_REDIBUJA
+        ld      hl, #0
+        SIS     SIS_V_DIBUJO
+        call    _ar_top_again
+2$:
+        pop     af
         push    af
         call    _ar_result
         pop     af
@@ -40,3 +60,9 @@ _AR_ChooseFile::
         ret     NZ                      ; (cancelado)
         inc     l
         ret
+
+draw:                                   ; IX = la ventana
+        push    ix
+        pop     hl
+        ld      a, l
+        jp      _ar_draw_window

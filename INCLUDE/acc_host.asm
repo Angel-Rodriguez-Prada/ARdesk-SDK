@@ -195,6 +195,9 @@ ah_cierra:
     LD HL,(marco_salir)     ; módulo lo apunta para que DESK la abra,
     LD DE,(ah_copia)        ; acc_apunta.asm)
     ENDIF
+    IFDEF ACC_EN_DESK
+    LD L,0                  ; (DESK: nada que apuntar)
+    ENDIF
     LD A,AC_CIERRA
     CALL ah_llama
     IFNDEF ACC_EN_DESK      ; (DESK quita él su ventana: VENT_CIERRA)
@@ -269,6 +272,15 @@ ah_elige:
     ENDIF
     LD (ah_copia),HL
     LD A,(ah_cual)          ; y su título (24 por accesorio)
+    IFNDEF ACC_EN_DESK      ; (Notas y la Calculadora, su nombre en el menú, en
+    LD HL,txt_acc_notas     ; el idioma puesto: el del módulo, en español)
+    OR A
+    JR Z,.titulo
+    LD HL,txt_acc_calc
+    DEC A
+    JR Z,.titulo
+    ASSERT ACC_NOTAS == 0 && ACC_CALC == 1
+    ENDIF
     ADD A,A
     ADD A,A
     ADD A,A
@@ -277,8 +289,13 @@ ah_elige:
     ADD A,E
     LD E,A
     LD D,0
+    IFDEF ACC_EN_DESK
     LD HL,ah_titulos
+    ELSE
+    LD HL,ah_titulos-(ACC_TIT_MAX+1)    ; (desde el tercero)
+    ENDIF
     ADD HL,DE
+.titulo:
     LD (ah_tit),HL
     ASSERT ACC_TIT_MAX+1 == 24
     POP HL
@@ -813,6 +830,11 @@ ah_llama:
     LD A,(ah_f)
     CP AC_INFO
     JR NZ,.sin_titulo
+    IFNDEF ACC_EN_DESK      ; (Notas y la Calculadora: ah_elige)
+    LD A,(ah_cual)
+    CP 2
+    JR C,.sin_titulo
+    ENDIF
     PUSH DE
     PUSH BC
     LD DE,(ah_tit)
@@ -1237,7 +1259,11 @@ ah_dentro: DS 8            ; (SIS V_DENTRO_EN: x, y, ancho, alto)
 ah_px:      DW 0            ; (el clic, en la pantalla)
 ah_py:      DW 0
 ah_tit:     DW 0            ; el título del de ahora (la ventana lo lee de aquí)
+    IFDEF ACC_EN_DESK
 ah_titulos: DS (ACC_TIT_MAX+1)*ACC_N ; (uno por accesorio)
+    ELSE
+ah_titulos: DS (ACC_TIT_MAX+1)*(ACC_N-2) ; (sin Notas ni la Calculadora)
+    ENDIF
     IFDEF ACC_DELANTE
 ah_m_ancho: DB 0
 ah_md:     DS MD_TAM

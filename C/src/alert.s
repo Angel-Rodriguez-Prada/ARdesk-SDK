@@ -5,7 +5,7 @@
 
         .module ar_alert
         .include "ar.inc"
-        .globl  _ar_result
+        .globl  _ar_result, _ar_tr
 
         .area   _CODE
 _AR_Alert::
@@ -16,6 +16,12 @@ _AR_Alert::
         push    hl
         push    bc
 _ar_alert::                             ; HL = el texto, DE = los botones
+        ld      a, #TR_TEXT
+        call    _ar_tr
+        ex      de, hl
+        ld      a, #TR_POINTERS
+        call    _ar_tr
+        ex      de, hl
         SIS     SIS_D_AVISO
         push    af
         call    _ar_result

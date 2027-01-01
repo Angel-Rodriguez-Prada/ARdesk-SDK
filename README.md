@@ -14,8 +14,11 @@ ARdesk takes care of the mouse, the windows, the menus, the dialogs, the files a
 |---|---|
 | [`C`](C) | The C library for the SDCC compiler: headers, compiled library, source and three examples |
 | [`INCLUDE`](INCLUDE) | The system files for programs in assembly |
-| [`TEMPLATE`](TEMPLATE) | A complete program in assembly, to start from (`PLANTILLA` is the same one, in Spanish) |
-| [`docs`](docs) | The manuals: [programming in C](docs/c.md) and [programming in assembly](docs/assembly.md) |
+| [`TEMPLATE`](TEMPLATE) | The first program in assembly, to start from (`PLANTILLA` is the same one, in Spanish) |
+| [`NEW-PROGRAM.html`](NEW-PROGRAM.html) | A page to start a program of your own: draw its window and download the code, in C or in assembly. Open it from the downloaded copy |
+| [`docs`](docs) | The manuals: [getting started](docs/start.md), [programming in C](docs/c.md) and [programming in assembly language](docs/assembly.md) |
+
+Start with [Programming: getting started](docs/start.md): what is needed, the first program in both languages and the rules.
 
 Programs need **ARdesk 2.0 or later**, which can be downloaded from [msxclub.es](http://msxclub.es).
 
@@ -36,40 +39,28 @@ This is a whole program:
 
 AR_PROGRAM("My program", AR_CLASSIC + AR_HD);
 
-static const AR_Window window = {
-    AR_CENTER, AR_CENTER, 240, 80, "My program", AR_W_MOVE
-};
-
 static void draw(void)
 {
     AR_DrawText(16, 16, "Hello");
 }
 
+static const AR_Window window = {
+    .title = "My program",
+    .width = 240,
+    .height = 80,
+    .draw = draw
+};
+
 void main(void)
 {
-    AR_Event ev;
-
-    if (!AR_OpenWindow(&window))
-        return;
-    draw();
-    for (;;) {
-        switch (AR_NextEvent(&ev)) {
-        case AR_EV_DRAW:
-        case AR_EV_RESIZE:
-            draw();
-            break;
-        case AR_EV_CLOSE:
-            return;
-        }
-    }
+    AR_Run(&window);
 }
 ```
 
 ## Your first program in assembly
 
 1. Install [sjasmplus](https://github.com/z00m128/sjasmplus), with its folder in the PATH.
-2. Copy the `TEMPLATE` folder under another name, next to `INCLUDE`.
-3. Run `ASSEMBLE.BAT` (Windows) or `sh assemble.sh` (Linux, Mac). You get `PROGRAM.ARP`, to copy to the MSX like the one in C.
+2. In the `TEMPLATE` folder, run `ASSEMBLE.BAT` (Windows) or `sh assemble.sh` (Linux, Mac). You get `PROGRAM.ARP`, to copy to the MSX like the one in C.
 
 ## Licence
 

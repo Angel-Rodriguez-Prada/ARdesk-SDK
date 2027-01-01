@@ -8,13 +8,18 @@
 
         .module ar_list
         .include "ar.inc"
-        .globl  _ar_result
+        .globl  _ar_result, _AR_event, _ar_can_show, _ar_later
 
 LS_N            = 8
 LS_PRIMERA      = 10
 LS_ELEGIDA      = 12
 LS_TEXTO        = 16
 LS_CASILLA      = 19
+LS_CAMBIA       = 30            ; (de la librería, detrás de lo del sistema:
+LS_ABRE         = 32            ; las funciones del programa y otra lista)
+LS_TITULO       = 34
+LS_MARCA        = 36
+LS_OTRA         = 38
 
         .area   _DATA
 text:   .ds     2
@@ -26,12 +31,16 @@ chosen: .ds     2
 _AR_DrawList::
         call    enter
         call    within
+        call    _ar_can_show
+        jr      NZ, later
         CTL     CTL_LISTA_DIBUJA
         jr      done
 
 _AR_RefreshList::
         call    enter
         call    within
+        call    _ar_can_show
+        jr      NZ, later
         CTL     CTL_LISTA_FILAS
         jr      done
 
@@ -46,6 +55,8 @@ _AR_SelectRow::
         ld      LS_ELEGIDA + 1 (ix), a
         call    within
         CTL     CTL_LISTA_VE
+        call    _ar_can_show
+        jr      NZ, later
         CTL     CTL_LISTA_FILAS
 ;; (lo que devuelve el sistema al dibujarla no es un error: en la clásica,
 ;; puede volver con carry)
@@ -54,6 +65,9 @@ done:
         pop     ix
         xor     a, a
         jp      _ar_result
+later:                                  ; tapada: se verá cuando le toque
+        call    _ar_later
+        jr      done
 
 ;; Si ahora hay menos filas, la elegida y la primera, dentro de las que hay: el
 ;; sistema no lo mira. IX = la lista
@@ -117,6 +131,7 @@ enter:
         push    hl
         pop     ix
         push    de
+borrow:
         ld      l, LS_TEXTO (ix)
         ld      h, LS_TEXTO + 1 (ix)
         ld      (text), hl
@@ -169,16 +184,51 @@ call_check:
 jump:
         jp      (hl)
 
-_AR_ListEvent::
-        call    enter
-        ld      hl, #6
-        add     hl, sp
-        ld      a, (hl)
-        inc     hl
-        ld      h, (hl)
-        ld      l, a                    ; HL = el evento
+;; ---- Las listas de una ventana (run.s). HL = la primera (0, ninguna).
+;; Conservan IX ----
+_ar_lists_draw::
+        push    ix
+1$:
+        ld      a, h
+        or      a, l
+        jr      Z, 2$
         push    hl
-        ld      a, (hl)
+        pop     ix
+        call    borrow
+        call    within
+        CTL     CTL_LISTA_DIBUJA
+        call    leave
+        call    next
+        jr      1$
+2$:
+        pop     ix
+        ret
+
+next:                                   ; HL = la siguiente
+        ld      l, LS_OTRA (ix)
+        ld      h, LS_OTRA + 1 (ix)
+        ret
+
+;; El evento, si es de una de ellas. Carry: era suyo; HL = la función (0, no)
+_ar_lists_event::
+        push    ix
+1$:
+        ld      a, h
+        or      a, l
+        jr      Z, 2$                   ; (sin carry)
+        push    hl
+        pop     ix
+        call    one
+        jr      C, 2$
+        call    next
+        jr      1$
+2$:
+        pop     ix
+        ret
+
+one:
+        call    borrow
+        ld      a, (_AR_event)
         cp      a, #EV_CLICK
         jr      Z, click
         cp      a, #EV_KEY
@@ -188,40 +238,52 @@ _AR_ListEvent::
         CTL     CTL_LISTA_IMAGEN
 nothing:
         call    leave
-        pop     hl
-        pop     ix
-        ld      l, #0
+        or      a, a
         ret
 click:
-        ld      de, #EVO_SCREEN_X
-        add     hl, de
-        ld      c, (hl)
-        inc     hl
-        ld      b, (hl)
-        inc     hl
-        ld      e, (hl)
-        inc     hl
-        ld      d, (hl)
-        ld      h, b
-        ld      l, c
+        ld      hl, (_AR_event + EVO_SCREEN_X)
+        ld      de, (_AR_event + EVO_SCREEN_Y)
         CTL     CTL_LISTA_CLIC
         jr      took
 key:
-        inc     hl
-        ld      a, (hl)
+        ld      a, (_AR_event + EVO_CODE)
         CTL     CTL_LISTA_TECLA
+        jr      C, took
+        ld      a, (_AR_event + EVO_CODE)
+        cp      a, #13                  ; ENTER: abrir la elegida, si se abren
+        jr      NZ, nothing
+        ld      a, LS_ABRE (ix)
+        or      a, LS_ABRE + 1 (ix)
+        jr      Z, nothing
+        ld      l, LS_ELEGIDA (ix)
+        ld      h, LS_ELEGIDA + 1 (ix)
+        ld      a, h
+        and     a, l
+        inc     a
+        jr      Z, nothing
+        ld      b, #2
+        scf
 took:
         jr      NC, nothing
         call    leave                   ; A = la columna, HL = la fila, B = qué
-        pop     de
-        pop     ix
-        ex      de, hl
-        ld      (hl), #0                ; (el evento, ya atendido)
+        ld      (_AR_event + EVO_CODE), a
+        ld      (_AR_event + EVO_VALUE), hl
+        ld      hl, #0
+        ld      a, b
+        dec     a
+        cp      a, #4
+        jr      NC, 1$
+        add     a, a                    ; (LS_CAMBIA, LS_ABRE, LS_TITULO,
+        add     a, #LS_CAMBIA           ; LS_MARCA)
+        ld      e, a
+        ld      d, #0
+        push    ix
+        pop     hl
+        add     hl, de
+        ld      a, (hl)
         inc     hl
-        ld      (hl), a
-        inc     hl
-        ld      (hl), e
-        inc     hl
-        ld      (hl), d
-        ld      l, b
+        ld      h, (hl)
+        ld      l, a
+1$:
+        scf
         ret
