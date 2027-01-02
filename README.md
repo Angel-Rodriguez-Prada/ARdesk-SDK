@@ -22,7 +22,7 @@ Start with [Programming: getting started](docs/start.md): what is needed, the fi
 
 Programs need **ARdesk 2.0 or later**, which can be downloaded from [msxclub.es](http://msxclub.es).
 
-**New to programming?** The course [Programa para ARdesk en C, desde cero](http://msxclub.es/cursos/c-ardesk), at msxclub.es, explains it step by step, with exercises (in Spanish).
+**New to programming?** The course [Program for ARdesk in C, from scratch](http://msxclub.es/en/cursos/c-ardesk), at msxclub.es, explains it step by step, with exercises.
 
 ## Your first program in C
 

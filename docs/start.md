@@ -26,7 +26,7 @@ This manual describes what ARdesk programs in C and in Z80 assembly language hav
 | **Programming in C** | Every function of the C library |
 | **Programming in assembly language** | Every system service, the registers and the memory |
 
-To learn from scratch, the course [Programa para ARdesk en C](http://msxclub.es/cursos/c-ardesk), at msxclub.es (in Spanish).
+To learn from scratch, the course [Program for ARdesk in C, from scratch](http://msxclub.es/en/cursos/c-ardesk), at msxclub.es.
 
 <a id="que-es"></a>
 
